@@ -1816,7 +1816,28 @@ open class MainActivity : ComponentActivity() {
         com.nuvio.tv.ui.screens.profile.ProfileIdle.touch()
     }
 
+    private var btVolConsumedDown = false
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        ) {
+            val btHandler = com.nuvio.tv.ui.screens.player.BluetoothVolumeBridge.handler
+            if (btHandler != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    val pct = btHandler(event.keyCode, event.repeatCount > 0)
+                    if (pct != null) {
+                        btVolConsumedDown = true
+                        Log.i("BtSoftVol", "dispatchKeyEvent key=${event.keyCode} -> $pct%")
+                        return true
+                    }
+                } else if (event.action == KeyEvent.ACTION_UP && btVolConsumedDown) {
+                    btVolConsumedDown = false
+                    return true
+                }
+            }
+        }
         if (launcher.onDispatchKeyEvent(event)) return true
         // Remember when the remote was last used (the home screen's Live TV row
         // only claims the first highlight while nobody has pressed anything yet).

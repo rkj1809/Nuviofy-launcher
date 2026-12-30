@@ -215,6 +215,31 @@ fun PlayerScreen(
     LaunchedEffect(uiState.currentStreamUrl) {
         viewModel.applyBluetoothSoftwareVolume()
     }
+    DisposableEffect(viewModel) {
+        val cb: (Int, Boolean) -> Int? = { keyCode, isRepeat ->
+            if (!viewModel.isBluetoothAudioActive()) {
+                null
+            } else {
+                val pct = when (keyCode) {
+                    KeyEvent.KEYCODE_VOLUME_UP -> viewModel.adjustBluetoothSoftwareVolume(5)
+                    KeyEvent.KEYCODE_VOLUME_DOWN -> viewModel.adjustBluetoothSoftwareVolume(-5)
+                    KeyEvent.KEYCODE_VOLUME_MUTE -> if (!isRepeat) viewModel.toggleBluetoothSoftwareMute() else (btVolHudPercent ?: 0)
+                    else -> null
+                }
+                if (pct != null) {
+                    btVolHudPercent = pct
+                    btVolHudTick++
+                }
+                pct
+            }
+        }
+        BluetoothVolumeBridge.handler = cb
+        onDispose {
+            if (BluetoothVolumeBridge.handler === cb) {
+                BluetoothVolumeBridge.handler = null
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.party.notices.collectLatest { next ->
             partyNotice = next
