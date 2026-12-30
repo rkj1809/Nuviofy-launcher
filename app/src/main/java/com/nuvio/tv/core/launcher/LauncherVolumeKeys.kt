@@ -43,6 +43,40 @@ object LauncherVolumeKeys {
             KeyEvent.KEYCODE_VOLUME_MUTE -> AudioManager.ADJUST_TOGGLE_MUTE
             else -> return false
         }
+        // Let the active player handle Bluetooth software volume (5% quadratic steps) BEFORE
+        // Accessibility swallows the key and sends 1-step system adjustSuggestedStreamVolume.
+        val btHandler = com.nuvio.tv.ui.screens.player.BluetoothVolumeBridge.handler
+        if (btHandler != null) {
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> {
+                    if (event.repeatCount > 0 && heldKey == event.keyCode) return true
+                    val pct = btHandler(event.keyCode, false)
+                    if (pct != null) {
+                        android.util.Log.i("BtSoftVol", "LauncherVolumeKeys key=${event.keyCode} -> $pct%")
+                        stop()
+                        if (direction == AudioManager.ADJUST_TOGGLE_MUTE) return true
+                        heldKey = event.keyCode
+                        val next = object : Runnable {
+                            override fun run() {
+                                val h = com.nuvio.tv.ui.screens.player.BluetoothVolumeBridge.handler
+                                if (heldKey != event.keyCode || h == null || ++repeats > MAX_REPEATS) return stop()
+                                h(event.keyCode, true)?.let { p ->
+                                    android.util.Log.i("BtSoftVol", "LauncherVolumeKeys repeat key=${event.keyCode} -> $p%")
+                                }
+                                handler.postDelayed(this, REPEAT_MS)
+                            }
+                        }
+                        repeat = next
+                        handler.postDelayed(next, FIRST_REPEAT_MS)
+                        return true
+                    }
+                }
+                KeyEvent.ACTION_UP -> if (heldKey == event.keyCode) {
+                    stop()
+                    return true
+                }
+            }
+        }
         if (!isEnabled(context)) return false
         val audio = context.getSystemService(AudioManager::class.java) ?: return false
         fun adjust() = audio.adjustSuggestedStreamVolume(direction, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI)
