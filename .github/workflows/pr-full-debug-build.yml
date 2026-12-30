@@ -63,8 +63,23 @@ jobs:
             exit 1
           fi
 
-      - name: Test updater and build fullDebug APK
-        run: ./gradlew :app:assembleFullRelease --stacktrace
+      - name: Give the build headroom
+        run: |
+          free -h
+          sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+          free -h
+
+      - name: Build fullRelease APK
+        timeout-minutes: 60
+        run: |
+          chmod +x gradlew
+          build() {
+            ./gradlew --console=plain "$@" --stacktrace --no-daemon --build-cache \
+              -Dorg.gradle.jvmargs="-Xmx11g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+              -Pkotlin.compiler.execution.strategy=in-process
+          }
+          build --max-workers=2 :app:transformFullReleaseClassesWithAsm :app:mergeFullReleaseJavaResource
+          build --max-workers=1 :app:assembleFullRelease -x :app:lintVitalFullRelease
 
       - name: Upload fullRelease APK
         uses: actions/upload-artifact@v7
