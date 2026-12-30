@@ -204,6 +204,17 @@ fun PlayerScreen(
     val partyCanUse by viewModel.party.canUse.collectAsState()
     val partyProfile by viewModel.party.profile.collectAsState()
     var partyNotice by remember { mutableStateOf<PartyNotice?>(null) }
+    var btVolHudPercent by remember { mutableStateOf<Int?>(null) }
+    var btVolHudTick by remember { mutableStateOf(0) }
+    LaunchedEffect(btVolHudTick) {
+        if (btVolHudTick > 0) {
+            kotlinx.coroutines.delay(1500)
+            btVolHudPercent = null
+        }
+    }
+    LaunchedEffect(uiState.currentStreamUrl) {
+        viewModel.applyBluetoothSoftwareVolume()
+    }
     LaunchedEffect(Unit) {
         viewModel.party.notices.collectLatest { next ->
             partyNotice = next
@@ -685,6 +696,26 @@ fun PlayerScreen(
             )
             .onPreviewKeyEvent { keyEvent ->
                 if (previewKeyHook?.invoke(keyEvent) == true) return@onPreviewKeyEvent true // nuTube
+                val btVolKey = keyEvent.nativeKeyEvent.keyCode
+                if ((btVolKey == KeyEvent.KEYCODE_VOLUME_UP ||
+                        btVolKey == KeyEvent.KEYCODE_VOLUME_DOWN ||
+                        btVolKey == KeyEvent.KEYCODE_VOLUME_MUTE) &&
+                    viewModel.isBluetoothAudioActive()
+                ) {
+                    if (keyEvent.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
+                        btVolHudPercent = when (btVolKey) {
+                            KeyEvent.KEYCODE_VOLUME_UP -> viewModel.adjustBluetoothSoftwareVolume(5)
+                            KeyEvent.KEYCODE_VOLUME_DOWN -> viewModel.adjustBluetoothSoftwareVolume(-5)
+                            else -> if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+                                viewModel.toggleBluetoothSoftwareMute()
+                            } else {
+                                btVolHudPercent ?: 0
+                            }
+                        }
+                        btVolHudTick++
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 // Pause and More/Back update the controller before Compose can
                 // attach the buttons. An outgoing seek bar must not see this press.
                 if (controlFocus.ownsConfirm(keyEvent.nativeKeyEvent)) return@onPreviewKeyEvent true
@@ -2308,6 +2339,32 @@ fun PlayerScreen(
                 onTitleSelected = { viewModel.onEvent(PlayerEvent.OnSelectDiscTitle(it)) },
                 onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay) }
             )
+        }
+
+        AnimatedVisibility(
+            visible = btVolHudPercent != null && uiState.error == null,
+            enter = fadeIn(animationSpec = tween(100)),
+            exit = fadeOut(animationSpec = tween(150)),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 36.dp, end = 40.dp)
+                .zIndex(3f)
+        ) {
+            val pct = btVolHudPercent ?: 0
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.Black.copy(alpha = 0.78f))
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+            ) {
+                androidx.compose.foundation.text.BasicText(
+                    text = if (pct == 0) "Muted (BT)" else "BT Vol  $pct%",
+                    style = androidx.compose.ui.text.TextStyle(
+                        color = Color.White,
+                        fontSize = 18.sp
+                    )
+                )
+            }
         }
 
         if (uiState.showSpeedDialog) {

@@ -239,6 +239,11 @@ class PlayerViewModel @Inject constructor(
     val exoPlayer: ExoPlayer?
         get() = controller.exoPlayer
 
+    fun isBluetoothAudioActive(): Boolean = controller.isBluetoothAudioActive()
+    fun adjustBluetoothSoftwareVolume(delta: Int): Int = controller.adjustBluetoothSoftwareVolume(delta)
+    fun toggleBluetoothSoftwareMute(): Int = controller.toggleBluetoothSoftwareMute()
+    fun applyBluetoothSoftwareVolume() = controller.applyBluetoothSoftwareVolume()
+
     fun getCurrentStreamUrl(): String = controller.getCurrentStreamUrl()
     fun isYouTubePlayback(): Boolean = com.nuvio.tv.youtube.YouTubeProgress.isYouTubeId(controller.contentId)
 

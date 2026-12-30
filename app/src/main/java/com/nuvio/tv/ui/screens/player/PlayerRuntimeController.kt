@@ -706,6 +706,47 @@ class PlayerRuntimeController(
     internal var rememberAudioDelayPerDeviceEnabled: Boolean = false
     internal var rememberVideoZoomEnabled: Boolean = true
     internal var currentAudioOutputRoute: AudioOutputRoute? = null
+    private val btSoftVolPrefs by lazy {
+        context.getSharedPreferences("nuvio_bt_softvol", Context.MODE_PRIVATE)
+    }
+    internal var bluetoothSoftwareVolumePercent: Int =
+        context.getSharedPreferences("nuvio_bt_softvol", Context.MODE_PRIVATE)
+            .getInt("percent", 70)
+            .coerceIn(0, 100)
+    internal var bluetoothSoftwareMuted: Boolean = false
+
+    internal fun isBluetoothAudioActive(): Boolean {
+        return currentAudioOutputRoute?.isBluetooth == true ||
+            AudioOutputRouteDetector.detect(context)?.isBluetooth == true
+    }
+
+    internal fun applyBluetoothSoftwareVolume() {
+        val active = isBluetoothAudioActive()
+        if (!active) {
+            _exoPlayer?.volume = 1f
+            mpvView?.setSoftwareVolume(100)
+            return
+        }
+        val effective = if (bluetoothSoftwareMuted) 0 else bluetoothSoftwareVolumePercent.coerceIn(0, 100)
+        val linear = if (effective == 0) 0f else (effective / 100f) * (effective / 100f)
+        _exoPlayer?.volume = linear
+        mpvView?.setSoftwareVolume(effective)
+    }
+
+    internal fun adjustBluetoothSoftwareVolume(delta: Int): Int {
+        val next = (bluetoothSoftwareVolumePercent + delta).coerceIn(0, 100)
+        bluetoothSoftwareVolumePercent = next
+        if (delta > 0 && bluetoothSoftwareMuted) bluetoothSoftwareMuted = false
+        btSoftVolPrefs.edit().putInt("percent", next).apply()
+        applyBluetoothSoftwareVolume()
+        return if (bluetoothSoftwareMuted) 0 else next
+    }
+
+    internal fun toggleBluetoothSoftwareMute(): Int {
+        bluetoothSoftwareMuted = !bluetoothSoftwareMuted
+        applyBluetoothSoftwareVolume()
+        return if (bluetoothSoftwareMuted) 0 else bluetoothSoftwareVolumePercent
+    }
     /** USB audio has no hardware A/V sync output, so tunneled playback is skipped while it plays. */
     internal var tunnelingBlockedByUsbAudio: Boolean = false
     internal var audioOutputRouteCallback: AudioDeviceCallback? = null

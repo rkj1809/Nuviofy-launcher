@@ -252,6 +252,17 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setPropertyBoolean("pause", paused)
     }
 
+    fun setSoftwareVolume(percent: Int) {
+        if (!initialized) return
+        val clamped = percent.coerceIn(0, 100)
+        runCatching {
+            mpv.setPropertyDouble("volume", clamped.toDouble())
+            mpv.setPropertyBoolean("mute", clamped == 0)
+        }.onFailure {
+            Log.w(TAG, "Failed to apply MPV software volume: ${it.message}")
+        }
+    }
+
     fun isPlayingNow(): Boolean {
         if (!initialized) return false
         return mpv.getPropertyBoolean("pause") == false
