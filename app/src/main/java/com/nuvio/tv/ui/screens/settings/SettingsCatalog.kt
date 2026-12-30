@@ -50,7 +50,12 @@ internal fun visibleSettingsCategories(
         SettingsCategory.WATCH_PARTY -> isWatchPartyAvailable
         SettingsCategory.NOTIFICATIONS -> isPhone
         SettingsCategory.DEBUG -> isDebugBuild && !isEssentialMode
-        SettingsCategory.EXPERIENCE -> false
+        SettingsCategory.EXPERIENCE,
+        SettingsCategory.LIVE_TV,
+        SettingsCategory.SPORTS,
+        SettingsCategory.YOUTUBE,
+        SettingsCategory.MUSIC,
+        SettingsCategory.ON_DEMAND -> false
         else -> true
     }
 }

@@ -245,7 +245,7 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val sidebarCollapsedByDefault: Flow<Boolean> = profileFlow { prefs ->
-        prefs[sidebarCollapsedKey] ?: false
+        prefs[sidebarCollapsedKey] ?: true
     }
 
     val modernSidebarEnabled: Flow<Boolean> = profileFlow { prefs ->
@@ -376,7 +376,7 @@ class LayoutPreferenceDataStore @Inject constructor(
             continueWatchingEnabled = prefs[cardDepthContinueWatchingEnabledKey] ?: true,
             episodeCardsEnabled = prefs[cardDepthEpisodeCardsEnabledKey] ?: true,
             castEnabled = prefs[cardDepthCastEnabledKey] ?: true,
-            trailersEnabled = prefs[cardDepthTrailersEnabledKey] ?: true
+            trailersEnabled = prefs[cardDepthTrailersEnabledKey] ?: false
         )
     }
 

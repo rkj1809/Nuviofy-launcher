@@ -341,10 +341,9 @@ android {
             isEnable = !buildingAppBundle &&
                 (findProperty("livetvTestBuild") as String?)?.toBoolean() != true
             reset()
-            // TV boxes are all ARM. The x86 copies (for PC emulators) only made
-            // the all-in-one APK, the one most people install, far bigger.
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            // Build armeabi-v7a only for JHSD200 (smaller APK, faster CI builds).
+            include("armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
