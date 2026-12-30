@@ -308,12 +308,16 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                 val memoryInfo = ActivityManager.MemoryInfo()
                 activityManager.getMemoryInfo(memoryInfo)
                 val totalRamMb = memoryInfo.totalMem / (1024 * 1024)
-                // Low-RAM devices (≤2GB): use 0.15 — larger cache reduces GC pressure
-                // from rapid bitmap eviction during scrolling.
-                // Mid-range devices (≤3GB): use 0.20 for decent image caching.
+                // Low-RAM devices (<=2GB): cap at 32 MB instead of 15% of largeHeap (~77 MB on 2 GB STBs).
+                // Mid-range devices (<=3GB): use 0.20 for decent image caching.
                 // Normal devices (>3GB): use 0.25 for snappy image loading.
+                if (totalRamMb <= 2048) {
+                    return@memoryCache MemoryCache.Builder()
+                        .maxSizeBytes(32L * 1024 * 1024)
+                        .build()
+                        .also(PlaybackImageCache::attach)
+                }
                 val cachePercent = when {
-                    totalRamMb <= 2048 -> 0.15
                     totalRamMb <= 3072 -> 0.20
                     else -> 0.25
                 }

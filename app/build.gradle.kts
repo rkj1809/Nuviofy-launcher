@@ -374,17 +374,13 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/dvr/jniLibs"))
-            assets.srcDir(rootProject.file("native/dvr/licenses"))
-            assets.srcDir(rootProject.file("native/usenet/licenses"))
+            // Lightweight fork: native DVR (comskip) and Usenet binaries stripped to shrink APK & speed builds.
         }
     }
 
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            keepDebugSymbols += "**/libnuvio_usenet.so"
             // Audio Sync uses the JNI API; these unused native APIs duplicate runtime code.
             excludes += listOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
             // Keep one consistent native set across dependencies.
@@ -812,13 +808,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-extra["usenetSdkDirectory"] = android.sdkDirectory.absolutePath
-extra["usenetNdkVersion"] = android.ndkVersion
-apply(from = rootProject.file("native/usenet/android.gradle.kts"))
-
-extra["dvrSdk"] = android.sdkDirectory.absolutePath
-extra["dvrNdk"] = android.ndkVersion
-extra["dvrMpvVersion"] = dvrMpvVersion
-apply(from = rootProject.file("native/dvr/android.gradle.kts"))
+// Lightweight fork: native Usenet and DVR (comskip) builds disabled (revert to re-enable).
 // Launcher layer: app id, update repo, default account server and extra dependencies (see docs/LAUNCHER_RULES.md).
 apply(from = "launcher.gradle")
