@@ -612,8 +612,8 @@ dependencies {
     implementation(project(":vpn-android"))
     implementation(project(":vpn-core"))
     // nuTube (SmartTube engine) and Music
-    implementation(project(":mediaservicecore:youtubeapi"))
-    implementation(project(":mediaservicecore:sharedutils"))
+    // Lightweight fork: SmartTube / j2v8 replaced by no-op stub (drops libj2v8.so 14.8 MB & engine bloat).
+    implementation(project(":mediaservicecore-stub"))
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")

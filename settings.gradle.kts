@@ -30,8 +30,5 @@ include(":vpn-android")
 include(":baselineprofile")
 include(":ffmpeg-decoder-downmix")
 
-// SmartTube's YouTube engine (MediaServiceCore, MIT). See mediaservicecore/LICENSE-*.
-include(":mediaservicecore:mediaserviceinterfaces")
-include(":mediaservicecore:youtubeapi")
-include(":mediaservicecore:sharedutils")
-include(":mediaservicecore:j2v8")
+// Lightweight fork: SmartTube / j2v8 (116 MB + libj2v8.so 14.8 MB) replaced by no-op stub.
+include(":mediaservicecore-stub")

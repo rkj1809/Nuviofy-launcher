@@ -343,7 +343,7 @@ class MusicAccountRepositoryStore internal constructor(private val library: Musi
         val now = System.currentTimeMillis()
         if (cachedGroups.isNotEmpty() && now - cachedAt < CACHE_MS) return cachedGroups
         check(isSignedIn()) { "Not signed in to Music" }
-        val batches = service().contentService.getMusicObserve()
+        val batches = service().contentService.musicObserve
             .timeout(25, TimeUnit.SECONDS)
             .toList()
             .blockingGet()
@@ -355,7 +355,7 @@ class MusicAccountRepositoryStore internal constructor(private val library: Musi
     }
 
     private fun loadPlaylists(): List<MusicAccountPlaylist> {
-        val first = service().contentService.getPlaylistsObserve()
+        val first = service().contentService.playlistsObserve
             .timeout(20, TimeUnit.SECONDS)
             .blockingFirst()
         return loadAllGroupItems(first)
