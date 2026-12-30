@@ -163,6 +163,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         com.nuvio.tv.core.launcher.StartupTiming.mark(this, "dependency graph ready (super.onCreate)")
         com.nuvio.tv.alerts.PhoneAlerts.start(this) // Notifications, on a phone or tablet
+        com.nuvio.tv.core.cast.UpnpDlnaRenderer.start(this)
         CustomInjection.inject(this)
         com.nuvio.tv.settings.sharing.SharingPolicy.bindAccount(
             { sharingAuth.get().currentUserId.orEmpty() },
