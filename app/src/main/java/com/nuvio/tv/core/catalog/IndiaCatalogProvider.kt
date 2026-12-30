@@ -134,7 +134,7 @@ class IndiaCatalogProvider @Inject constructor(
 
         val response = runCatching {
             when (catalogId) {
-                CAT_IN_MOVIES -> tmdbApi.discoverMovie(
+                CAT_IN_MOVIES -> tmdbApi.discoverMovies(
                     apiKey = apiKey,
                     language = "en-US",
                     page = page,
@@ -152,7 +152,7 @@ class IndiaCatalogProvider @Inject constructor(
                     watchRegion = "IN",
                     withWatchMonetizationTypes = "flatrate"
                 )
-                CAT_HI_MOVIES -> tmdbApi.discoverMovie(
+                CAT_HI_MOVIES -> tmdbApi.discoverMovies(
                     apiKey = apiKey,
                     language = "en-US",
                     page = page,
@@ -160,7 +160,7 @@ class IndiaCatalogProvider @Inject constructor(
                     voteCountGte = 10,
                     withOriginalLanguage = "hi"
                 )
-                CAT_WW_MOVIES -> tmdbApi.discoverMovie(
+                CAT_WW_MOVIES -> tmdbApi.discoverMovies(
                     apiKey = apiKey,
                     language = "en-US",
                     page = page,
