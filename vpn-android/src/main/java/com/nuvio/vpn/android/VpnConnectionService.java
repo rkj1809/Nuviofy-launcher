@@ -527,25 +527,34 @@ public final class VpnConnectionService extends android.net.VpnService {
         current = new Snapshot(Phase.IDLE, 0, 0);
         requestedProfile = null;
         requestedMode = ProtectionMode.OFF;
+        lastNotificationMessage = 0;
         closeEngine();
         event("vpn_disconnected");
         stopForeground(true);
         stopSelf();
     }
+    private volatile int lastNotificationMessage;
+    private int notificationMessage() {
+        return current.phase == Phase.CONNECTED ? (current.mode.isPlaybackScoped() ? (current.mode == ProtectionMode.HTTP_HTTPS ? R.string.vpn_connected_web : R.string.vpn_connected_http) : R.string.vpn_connected_app)
+                : current.phase == Phase.STANDBY ? R.string.vpn_connection_unavailable
+                : current.phase == Phase.CONNECTING ? R.string.vpn_connecting
+                : current.phase == Phase.WAITING ? R.string.vpn_waiting_handshake : R.string.vpn_connection_failed;
+    }
     private Notification notification() {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, VpnProfilesActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, VpnConnectionService.class).setAction(DISABLE), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-        int message = current.phase == Phase.CONNECTED ? (current.mode.isPlaybackScoped() ? (current.mode == ProtectionMode.HTTP_HTTPS ? R.string.vpn_connected_web : R.string.vpn_connected_http) : R.string.vpn_connected_app)
-                : current.phase == Phase.STANDBY ? R.string.vpn_connection_unavailable
-                : current.phase == Phase.CONNECTING ? R.string.vpn_connecting
-                : current.phase == Phase.WAITING ? R.string.vpn_waiting_handshake : R.string.vpn_connection_failed;
+        int message = notificationMessage();
+        lastNotificationMessage = message;
         return builder.setSmallIcon(R.drawable.vpn_shield).setContentTitle(getString(R.string.vpn_profiles_title))
                 .setContentText(getString(message)).setContentIntent(open).setOngoing(true)
                 .setCategory(Notification.CATEGORY_SERVICE).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .addAction(new Notification.Action.Builder(null, getString(R.string.vpn_turn_off), stop).build()).build();
     }
-    private void updateNotification() { getSystemService(NotificationManager.class).notify(NOTIFICATION, notification()); }
+    private void updateNotification() {
+        if (notificationMessage() == lastNotificationMessage) return;
+        getSystemService(NotificationManager.class).notify(NOTIFICATION, notification());
+    }
     // Why the latest connection attempt did not work, in words a person can act on. Never holds secrets.
     private static volatile String failureReason;
     static String failureReason() { return failureReason; }
