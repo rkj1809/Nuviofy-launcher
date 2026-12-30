@@ -47,10 +47,10 @@ internal fun visibleSettingsCategories(
 ): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
     when (category) {
         SettingsCategory.DISCOVER -> com.nuvio.tv.domain.model.DiscoverFeature.available
-        SettingsCategory.WATCH_PARTY -> isWatchPartyAvailable
         SettingsCategory.NOTIFICATIONS -> isPhone
         SettingsCategory.DEBUG -> isDebugBuild && !isEssentialMode
         SettingsCategory.EXPERIENCE,
+        SettingsCategory.WATCH_PARTY,
         SettingsCategory.LIVE_TV,
         SettingsCategory.SPORTS,
         SettingsCategory.YOUTUBE,
