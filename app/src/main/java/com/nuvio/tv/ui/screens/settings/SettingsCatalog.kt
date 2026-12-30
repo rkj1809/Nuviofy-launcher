@@ -55,7 +55,8 @@ internal fun visibleSettingsCategories(
         SettingsCategory.SPORTS,
         SettingsCategory.YOUTUBE,
         SettingsCategory.MUSIC,
-        SettingsCategory.ON_DEMAND -> false
+        SettingsCategory.ON_DEMAND,
+        SettingsCategory.CALENDAR -> false
         else -> true
     }
 }

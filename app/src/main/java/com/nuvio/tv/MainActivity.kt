@@ -1326,8 +1326,8 @@ open class MainActivity : ComponentActivity() {
                             pages.SEARCH -> if (id !in hiddenPages) DrawerItem(route = Screen.Search.route, label = strNavSearch, iconRes = R.raw.sidebar_search) else null
                             pages.LIBRARY -> if (id !in hiddenPages) DrawerItem(route = Screen.Library.route, label = strNavLibrary, iconRes = R.raw.sidebar_library) else null
                             pages.APPS -> if (id !in hiddenPages) DrawerItem(route = Screen.Apps.route, label = strNavApps, icon = Icons.Default.Apps) else null
-                            pages.CALENDAR -> if (calendarInSidebar && id !in hiddenPages) DrawerItem(route = Screen.Calendar.route, label = strNavCalendar, icon = Icons.Default.CalendarMonth) else null
-                            // Lightweight fork: OneTube, IPTV, Sports & Music entries disabled (revert this commit to re-enable).
+                            pages.CALENDAR -> null
+                            // Lightweight fork: OneTube, IPTV, Sports, Music & Calendar entries disabled (revert this commit to re-enable).
                             pages.LIVE_TV -> null
                             pages.RECORDINGS -> null
                             pages.SPORTS -> null
@@ -1682,11 +1682,11 @@ open class MainActivity : ComponentActivity() {
         }
         // Live TV fork: scheduled recordings (sets their alarms; series look for new airings).
         runCatching { liveTvRecordingScheduler.get().start() }
-        // Live TV fork: the Calendar (your shows' new episodes, for Home and the Calendar page).
-        runCatching {
-            com.nuvio.tv.livetv.calendar.CalendarHomeFeed.init(this)
-            calendarRepository.get().start()
-        }
+        // Lightweight fork: Calendar feed & background lookups disabled (revert to re-enable).
+        // runCatching {
+        //     com.nuvio.tv.livetv.calendar.CalendarHomeFeed.init(this)
+        //     calendarRepository.get().start()
+        // }
         window?.decorView?.post {
             val snapshot = com.nuvio.tv.core.player.DisplayCapabilities.detect(this)
             com.nuvio.tv.core.player.DisplayCapabilities.logSummary(snapshot)
