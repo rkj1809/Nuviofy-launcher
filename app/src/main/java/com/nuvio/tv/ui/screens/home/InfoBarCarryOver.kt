@@ -18,8 +18,8 @@ internal object InfoBarCarryOver {
 
     /** The stock order before 1.2.6. */
     private val oldStock = listOf(
-        HomeTopBarItem.NOW_PLAYING, HomeTopBarItem.VPN, HomeTopBarItem.TV_INPUTS, HomeTopBarItem.NOTIFICATIONS,
-        HomeTopBarItem.PROFILE, HomeTopBarItem.SETTINGS, HomeTopBarItem.CLOCK, HomeTopBarItem.WEATHER
+        HomeTopBarItem.NOW_PLAYING, HomeTopBarItem.TV_INPUTS, HomeTopBarItem.NOTIFICATIONS,
+        HomeTopBarItem.PROFILE, HomeTopBarItem.VPN, HomeTopBarItem.SETTINGS, HomeTopBarItem.CLOCK, HomeTopBarItem.WEATHER
     )
 
     /** The switches under their names before 1.2.6; everything showed unless switched off. */

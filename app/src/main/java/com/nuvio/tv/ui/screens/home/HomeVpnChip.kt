@@ -1,23 +1,19 @@
 package com.nuvio.tv.ui.screens.home
 
-import com.nuvio.tv.ui.theme.NuvioTheme
-import com.nuvio.tv.ui.components.overlayShape
-import com.nuvio.tv.ui.components.NUVIO_OVERLAY_HEIGHT
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,16 +21,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nuvio.tv.ui.components.NuvioOverlayButton
+import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.vpn.android.VpnPlaybackProtection
+import com.nuvio.vpn.android.VpnProfilesActivity
+import com.nuvio.vpn.android.VpnQuickToggle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,10 +76,10 @@ internal fun rememberVpnActive(): Boolean {
 internal fun rememberVpnConfigured(): Boolean {
     var configured by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
-        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
         fun refresh() {
             scope.launch {
-                configured = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                configured = withContext(Dispatchers.IO) {
                     runCatching { VpnPlaybackProtection.isOn() }.getOrDefault(false)
                 }
             }
@@ -91,35 +94,104 @@ internal fun rememberVpnConfigured(): Boolean {
     return configured
 }
 
+/** True when a VPN profile is selected so the Home top bar toggle stays available even while turned off. */
+@Composable
+internal fun rememberVpnHasProfile(): Boolean {
+    val context = LocalContext.current
+    var hasProfile by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+        fun refresh() {
+            scope.launch {
+                hasProfile = withContext(Dispatchers.IO) {
+                    runCatching { VpnQuickToggle.hasSelectedProfile(context) }.getOrDefault(false)
+                }
+            }
+        }
+        refresh()
+        val observer = runCatching { VpnPlaybackProtection.observeSettings { refresh() } }.getOrNull()
+        onDispose {
+            runCatching { observer?.close() }
+            scope.cancel()
+        }
+    }
+    return hasProfile
+}
+
 /**
- * A small chip at the left of the Home top bar so it is obvious the VPN is on. Green "VPN" while a
- * tunnel is connected; blue "VPN - playback" when the VPN is on in settings but only connects while something
- * plays (nothing is connected on Home). Nothing is drawn when the VPN is off. Fork file; the top bar makes one call.
+ * Interactive VPN toggle button in the Home top bar (sits right beside Settings).
+ * Green "VPN" when connected; blue "VPN · play" when armed for playback/connecting;
+ * muted "VPN Off" when disabled with a profile ready. Hidden only if no profile is set up and no VPN is active.
  */
 @Composable
 fun HomeVpnChip() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val connected = rememberVpnActive()
     val configured = rememberVpnConfigured()
-    if (!connected && !configured) return
-    HomeVpnBadge(connected)
+    val hasProfile = rememberVpnHasProfile()
+    var toggling by remember { mutableStateOf(false) }
+
+    if (!connected && !configured && !hasProfile) return
+
+    val description = when {
+        toggling -> "Toggling VPN"
+        connected -> "VPN connected, press to turn off"
+        configured -> "VPN enabled, press to turn off"
+        else -> "VPN off, press to turn on"
+    }
+
+    NuvioOverlayButton(
+        onClick = {
+            if (toggling) return@NuvioOverlayButton
+            toggling = true
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { VpnQuickToggle.toggle(context) }.getOrDefault(VpnQuickToggle.Result.ERROR)
+                }
+                toggling = false
+                if (result == VpnQuickToggle.Result.NO_PROFILE) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(context, VpnProfilesActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
+            }
+        },
+        modifier = Modifier.semantics { contentDescription = description }
+    ) {
+        HomeVpnBadge(connected = connected, enabled = configured, toggling = toggling)
+    }
 }
 
-/** The chip itself, also shown in Settings' preview of the bar. */
+/** The chip's inner icon & label, also shown in Settings' preview of the bar. */
 @Composable
-internal fun HomeVpnBadge(connected: Boolean) {
-    val tint = if (connected) Color(0xFF4ADE80) else Color(0xFF60A5FA)
-    val label = if (connected) "VPN" else "VPN · playback"
+internal fun HomeVpnBadge(
+    connected: Boolean,
+    enabled: Boolean = true,
+    toggling: Boolean = false
+) {
+    val tint = when {
+        toggling -> NuvioTheme.skin.overlayInk.copy(alpha = 0.75f)
+        connected -> Color(0xFF4ADE80)
+        enabled -> Color(0xFF60A5FA)
+        else -> NuvioTheme.skin.overlayInk.copy(alpha = 0.65f)
+    }
+    val label = when {
+        toggling -> "VPN…"
+        connected -> "VPN"
+        enabled -> "VPN · play"
+        else -> "VPN Off"
+    }
+    val icon = if (connected || enabled) Icons.Default.Lock else Icons.Default.Shield
     Row(
-        modifier = Modifier
-            .height(NUVIO_OVERLAY_HEIGHT)
-            .clip(overlayShape())
-            .background(NuvioTheme.skin.overlayButton)
-            .border(1.dp, tint.copy(alpha = 0.6f), overlayShape())
-            .padding(horizontal = 10.dp),
+        modifier = Modifier.padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.Lock,
+            imageVector = icon,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(15.dp)
