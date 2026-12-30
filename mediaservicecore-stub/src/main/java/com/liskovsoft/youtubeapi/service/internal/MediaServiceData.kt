@@ -11,4 +11,8 @@ class MediaServiceData private constructor() {
     }
 }
 
-class FormatInfoWrapper(val wrapped: Any? = null)
+class FormatInfoWrapper(val wrapped: Any? = null) {
+    companion object {
+        @JvmStatic fun invalidateCache() {}
+    }
+}
