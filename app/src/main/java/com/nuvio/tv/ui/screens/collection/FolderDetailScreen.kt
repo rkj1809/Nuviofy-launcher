@@ -1145,7 +1145,8 @@ private fun FollowLayoutContent(
                 )
             }
         }
-        HomeLayout.MODERN -> Column(Modifier.fillMaxSize()) { val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current; com.nuvio.tv.mobile.MobileFolderHeader(uiState.folder?.title.orEmpty(), uiState.folder?.titleLogoUrl ?: uiState.folder?.coverImageUrl ?: uiState.folder?.heroBackdropUrl) { backDispatcher?.onBackPressedDispatcher?.onBackPressed() }; Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.mobile.LocalMobileNoHero provides com.nuvio.tv.mobile.MobileMode.scaffoldShown) { ModernHomeContent( // Phone banner and title, no hero
+        HomeLayout.MODERN,
+        HomeLayout.NEWFLIX -> Column(Modifier.fillMaxSize()) { val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current; com.nuvio.tv.mobile.MobileFolderHeader(uiState.folder?.title.orEmpty(), uiState.folder?.titleLogoUrl ?: uiState.folder?.coverImageUrl ?: uiState.folder?.heroBackdropUrl) { backDispatcher?.onBackPressedDispatcher?.onBackPressed() }; Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(com.nuvio.tv.mobile.LocalMobileNoHero provides com.nuvio.tv.mobile.MobileMode.scaffoldShown) { ModernHomeContent( // Phone banner and title, no hero
             uiState = homeState,
             modernPresentation = homeState.modernHomePresentation,
             focusState = focusState,

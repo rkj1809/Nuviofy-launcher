@@ -463,6 +463,22 @@ fun HomeScreen(
                                     onCatalogItemLongPress = onCatalogItemLongPress
                                 )
 
+                                HomeLayout.NEWFLIX -> com.nuvio.tv.ui.screens.newflix.NewflixHomeContent(
+                                    uiState = uiState,
+                                    onNavigateToDetail = onNavigateToDetailStable,
+                                    onContinueWatchingClick = onContinueWatchingClickStable,
+                                    onCatalogItemLongPress = onCatalogItemLongPress,
+                                    onLoadMoreCatalog = { row ->
+                                        viewModel.onEvent(
+                                            HomeEvent.OnLoadMoreCatalog(
+                                                catalogId = row.catalogId,
+                                                addonId = row.addonId,
+                                                type = row.apiType
+                                            )
+                                        )
+                                    }
+                                )
+
                                 // Hero Landing (HeroLanding.kt): a full-screen hero over the rows, when the setting is on.
                                 HomeLayout.MODERN -> HeroLandingHost(
                                     onOpen = { itemId, apiType -> onNavigateToDetailStable(itemId, apiType, "") },
@@ -524,8 +540,10 @@ fun HomeScreen(
             }
         }
 
-        // Top-right buttons (Downloads now lives in Library, as in Nuvio One).
-        LauncherHomeOverlays(scrollToTopTrigger, showHomeLoader, onNavigateToSettings, onOpenMusic, onOpenLibrary, onOpenWatchParty = onOpenWatchParty)
+        // Top-right buttons (Downloads now lives in Library, as in Nuvio One). Newflix renders its own top bar.
+        if (uiState.homeLayout != HomeLayout.NEWFLIX) {
+            LauncherHomeOverlays(scrollToTopTrigger, showHomeLoader, onNavigateToSettings, onOpenMusic, onOpenLibrary, onOpenWatchParty = onOpenWatchParty)
+        }
     }
 
     val selectedPoster = posterOptionsTarget

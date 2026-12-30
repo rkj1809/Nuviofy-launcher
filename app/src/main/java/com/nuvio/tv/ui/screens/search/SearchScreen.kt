@@ -632,6 +632,16 @@ fun SearchScreen(
 
     val imeTeardownKeyBypass = remember { ImeTeardownKeyBypass() }
 
+    if (com.nuvio.tv.ui.screens.newflix.LocalNewflixMode.current) {
+        com.nuvio.tv.ui.screens.newflix.NewflixSearchContent(
+            uiState = uiState,
+            onQueryChange = { q -> viewModel.onEvent(SearchEvent.QueryChanged(q)) },
+            onSubmitQuery = { _ -> viewModel.onEvent(SearchEvent.SubmitSearch) },
+            onNavigateToDetail = onNavigateToDetail
+        )
+        return
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()

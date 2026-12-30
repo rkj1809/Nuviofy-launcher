@@ -1443,7 +1443,37 @@ open class MainActivity : ComponentActivity() {
                             onIdle = handleSwitchProfile
                         )
                         Box(modifier = Modifier.fillMaxSize().hiddenWhileTurning().then(com.nuvio.tv.mobile.besideSystemButtons())) {
+                            val currentHomeLayout by layoutPreferenceDataStore.selectedLayout.collectAsState(initial = com.nuvio.tv.domain.model.HomeLayout.NEWFLIX)
+                            val newflixActive = currentHomeLayout == com.nuvio.tv.domain.model.HomeLayout.NEWFLIX && !com.nuvio.tv.mobile.rememberUprightLayout()
+                            val newflixNav = remember(navController, currentRoute, activeProfile, profiles.size) {
+                                com.nuvio.tv.ui.screens.newflix.NewflixNavActions(
+                                    onOpenTab = { tab ->
+                                        val target = when (tab) {
+                                            com.nuvio.tv.ui.screens.newflix.NewflixTab.SEARCH -> Screen.Search.route
+                                            com.nuvio.tv.ui.screens.newflix.NewflixTab.HOME -> Screen.Home.route
+                                            com.nuvio.tv.ui.screens.newflix.NewflixTab.DISCOVER -> Screen.Discover.route
+                                            com.nuvio.tv.ui.screens.newflix.NewflixTab.LIBRARY -> Screen.Library.route
+                                            com.nuvio.tv.ui.screens.newflix.NewflixTab.APPS -> Screen.Apps.route
+                                            com.nuvio.tv.ui.screens.newflix.NewflixTab.SETTINGS -> Screen.Settings.route
+                                        }
+                                        optimisticRoute = target
+                                        navigateToDrawerRoute(navController, currentRoute, target)
+                                    },
+                                    onSwitchProfile = if (profiles.size > 1 || activeProfileHasPin) handleSwitchProfile else null,
+                                    profileInitial = activeProfile?.name?.takeIf { it.isNotBlank() }?.take(1) ?: "?",
+                                    showDiscover = com.nuvio.tv.domain.model.DiscoverFeature.available
+                                )
+                            }
+                            val newflixFullscreen = newflixActive && (
+                                currentRoute == Screen.Home.route ||
+                                    currentRoute == Screen.Search.route ||
+                                    currentRoute?.startsWith("detail/") == true ||
+                                    currentRoute?.startsWith("meta_details/") == true
+                                )
                             CompositionLocalProvider(
+                                com.nuvio.tv.ui.screens.newflix.LocalNewflixMode provides newflixActive,
+                                com.nuvio.tv.ui.screens.newflix.LocalNewflixFullscreen provides newflixFullscreen,
+                                com.nuvio.tv.ui.screens.newflix.LocalNewflixNav provides newflixNav,
                                 LocalMediaAccess provides rememberMediaAccess(activeProfileId, actualRoute, navController),
                                 LocalNavViewModelStoreOwner provides navViewModelStoreOwner, com.nuvio.tv.mobile.LocalPhonePages provides com.nuvio.tv.mobile.rememberPhonePages(),
                                 com.nuvio.tv.livetv.ui.LocalSideMenuFit provides liveTvSettingsNow.sideMenuFit,

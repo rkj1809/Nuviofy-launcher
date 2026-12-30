@@ -125,7 +125,7 @@ internal fun ModernSidebarScaffold(
     // Full screen now happens inside the Live TV screen (one video view that just
     // grows), which is one of the menu's pages, so the menu has to step aside for it.
     val liveTvFullscreen by com.nuvio.tv.livetv.ui.LiveTvFullscreen.active.collectAsState()
-    val showSidebar = currentRoute in rootRoutes && !liveTvFullscreen &&
+    val showSidebar = currentRoute in rootRoutes && !liveTvFullscreen && !com.nuvio.tv.ui.screens.newflix.LocalNewflixFullscreen.current &&
         !com.nuvio.tv.livetv.ui.LiveTvFullscreen.pending
     val hideSidebarRail = currentRoute == Screen.Music.route // Only Music is full-bleed; the pill follows "Hide floating pill" elsewhere
     val sidebarTokens = NuvioComponents.tokens.sidebar

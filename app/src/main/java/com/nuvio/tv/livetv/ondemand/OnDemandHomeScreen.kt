@@ -619,7 +619,8 @@ fun OnDemandHomeScreen(
                     onFocusedRowKeyChanged = rowFocused,
                     scrollToTopTrigger = 0
                 )
-                HomeLayout.MODERN -> ModernHomeContent(
+                HomeLayout.MODERN,
+                HomeLayout.NEWFLIX -> ModernHomeContent(
                     uiState = ui,
                     modernPresentation = modernPresentation,
                     focusState = if (inFolder) folderFocusState else focusState,

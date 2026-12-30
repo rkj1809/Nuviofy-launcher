@@ -639,6 +639,37 @@ fun MetaDetailsScreen(
                 if (playOnLoad && !playOnLoadReturnContentRevealed) {
                     PlaybackHandoffBackdrop(backdropUrl = heroBackdropUrl ?: meta.backdropUrl)
                 }
+                if (com.nuvio.tv.ui.screens.newflix.LocalNewflixMode.current) {
+                    com.nuvio.tv.ui.screens.newflix.NewflixDetailContent(
+                        meta = meta,
+                        heroBackdropUrl = heroBackdropUrl,
+                        nextToWatch = uiState.nextToWatch,
+                        isInLibrary = uiState.isInLibrary,
+                        seasons = uiState.seasons,
+                        selectedSeason = uiState.selectedSeason,
+                        episodesForSeason = uiState.episodesForSeason,
+                        episodeProgressMap = uiState.episodeProgressMap,
+                        moreLikeThis = uiState.moreLikeThis,
+                        hasTrailer = !uiState.trailerUrl.isNullOrBlank() || uiState.trailerButtonEnabled,
+                        onPlayClick = {
+                            val nextVideoId = uiState.nextToWatch?.nextVideoId ?: meta.id
+                            playTitle(nextVideoId)
+                        },
+                        onPlayFromStartClick = {
+                            val nextVideoId = uiState.nextToWatch?.nextVideoId ?: meta.id
+                            playTitleManually(nextVideoId)
+                        },
+                        onEpisodeClick = playEpisode,
+                        onSeasonSelected = { viewModel.onEvent(MetaDetailsEvent.OnSeasonSelected(it)) },
+                        onToggleLibrary = { viewModel.onEvent(MetaDetailsEvent.OnToggleLibrary) },
+                        onTrailerClick = { viewModel.onEvent(MetaDetailsEvent.OnTrailerButtonClick) },
+                        onRelatedClick = { related ->
+                            onNavigateToDetail(related.id, related.apiType, null)
+                        },
+                        modifier = Modifier.graphicsLayer { alpha = playOnLoadReturnContentAlpha }
+                    )
+                    return@Box
+                }
                 MetaDetailsContent(
                     modifier = Modifier.graphicsLayer {
                         alpha = playOnLoadReturnContentAlpha
