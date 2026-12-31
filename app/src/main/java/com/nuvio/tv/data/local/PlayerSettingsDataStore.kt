@@ -80,6 +80,7 @@ class PlayerSettingsDataStore @Inject constructor(
     internal val forceOpticalPassthroughKey = booleanPreferencesKey("force_optical_passthrough")
     internal val skipSilenceKey = booleanPreferencesKey("skip_silence")
     internal val nightModeKey = stringPreferencesKey("night_mode")
+    internal val spatialAudioModeKey = stringPreferencesKey("spatial_audio_mode")
     internal val audioAmplificationDbKey = intPreferencesKey("audio_amplification_db")
     internal val centerMixLevelDbKey = intPreferencesKey("center_mix_level_db")
     internal val persistAudioAmplificationKey = booleanPreferencesKey("persist_audio_amplification")
@@ -524,6 +525,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 forceOpticalPassthrough = prefs[forceOpticalPassthroughKey] ?: false,
                 skipSilence = prefs[skipSilenceKey] ?: false,
                 nightMode = NightMode.fromSettingValue(prefs[nightModeKey]),
+                spatialAudioMode = SpatialAudioMode.fromSettingValue(prefs[spatialAudioModeKey]),
                 audioAmplificationDb = (prefs[audioAmplificationDbKey] ?: 0).coerceIn(
                     AUDIO_AMPLIFICATION_DB_MIN,
                     AUDIO_AMPLIFICATION_DB_MAX

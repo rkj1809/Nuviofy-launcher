@@ -817,4 +817,7 @@
     <string name="radio_stations">Radio Stations</string>
     <string name="button_mapper_previous_channel">"Previous Channel"</string>
     <string name="button_mapper_previous_channel_sub">"Switch back to the channel you watched before. Outside Live TV, open the last channel you watched"</string>
+    <string name="audio_spatial_toolbar_off">Spatial: Off</string>
+    <string name="audio_spatial_toolbar_subtle">Spatial: Subtle</string>
+    <string name="audio_spatial_toolbar_wide">Spatial: Wide</string>
 </resources>

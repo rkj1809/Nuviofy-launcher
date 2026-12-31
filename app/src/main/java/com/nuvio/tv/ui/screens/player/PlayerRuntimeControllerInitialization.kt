@@ -1017,6 +1017,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 playerSettings.audioOutputChannels
             }
             nightModeAudioProcessor.setMode(playerSettings.nightMode)
+            spatialAudioProcessor.setMode(playerSettings.spatialAudioMode)
             if (isBluetoothAudioOutput) {
                 Log.i(
                     PlayerRuntimeController.TAG,
@@ -1057,6 +1058,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                 },
                 gainAudioProcessor = gainAudioProcessor,
                 nightModeAudioProcessor = nightModeAudioProcessor,
+                spatialAudioProcessor = spatialAudioProcessor,
                 downmixEnabled = effectiveDownmixEnabled,
                 audioOutputChannels = effectiveAudioOutputChannels,
                 downmixNormalizationEnabled = !playerSettings.maintainOriginalAudioOnDownmix,

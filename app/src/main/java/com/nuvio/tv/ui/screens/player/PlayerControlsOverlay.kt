@@ -45,6 +45,10 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.SpatialAudio
+import androidx.compose.material.icons.rounded.SpatialAudioOff
+import androidx.compose.material.icons.rounded.SurroundSound
+import com.nuvio.tv.data.local.SpatialAudioMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -528,6 +532,37 @@ internal fun PlayerControlsOverlay(
                             upFocusRequester = progressUpTarget,
                             onDownKey = onButtonsDown,
                             onFocused = onResetHideTimer
+                        )
+                    }
+
+                    if (uiState.isSpatialAudioAvailable) {
+                        val mode = uiState.spatialAudioMode
+                        val spatialIcon = when (mode) {
+                            SpatialAudioMode.OFF -> Icons.Rounded.SpatialAudioOff
+                            SpatialAudioMode.SUBTLE -> Icons.Rounded.SpatialAudio
+                            SpatialAudioMode.WIDE -> Icons.Rounded.SurroundSound
+                        }
+                        val spatialLabel = when (mode) {
+                            SpatialAudioMode.OFF -> stringResource(R.string.audio_spatial_toolbar_off)
+                            SpatialAudioMode.SUBTLE -> stringResource(R.string.audio_spatial_toolbar_subtle)
+                            SpatialAudioMode.WIDE -> stringResource(R.string.audio_spatial_toolbar_wide)
+                        }
+                        val nextMode = when (mode) {
+                            SpatialAudioMode.OFF -> SpatialAudioMode.SUBTLE
+                            SpatialAudioMode.SUBTLE -> SpatialAudioMode.WIDE
+                            SpatialAudioMode.WIDE -> SpatialAudioMode.OFF
+                        }
+                        ControlButton(
+                            icon = spatialIcon,
+                            contentDescription = spatialLabel,
+                            onClick = {
+                                onResetHideTimer()
+                                viewModel.onEvent(PlayerEvent.OnSetSpatialAudioMode(nextMode))
+                            },
+                            upFocusRequester = progressUpTarget,
+                            onDownKey = onButtonsDown,
+                            onFocused = onResetHideTimer,
+                            contentColor = if (mode != SpatialAudioMode.OFF) NuvioTheme.colors.Secondary else Color.White
                         )
                     }
 

@@ -769,6 +769,7 @@ class PlayerRuntimeController(
     internal var bufferLogJob: Job? = null
     internal val gainAudioProcessor = GainAudioProcessor()
     internal val nightModeAudioProcessor = NightModeAudioProcessor()
+    internal val spatialAudioProcessor = SpatialAudioProcessor()
     internal var loudnessEnhancer: LoudnessEnhancer? = null
     internal var trackSelector: DefaultTrackSelector? = null
     @Volatile internal var movieStartupAttempt: MovieStartupTrace.Attempt? = null

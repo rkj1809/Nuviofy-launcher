@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.screens.player
 
 import com.nuvio.tv.data.local.NightMode
+import com.nuvio.tv.data.local.SpatialAudioMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 
@@ -213,6 +214,20 @@ internal fun PlayerRuntimeController.applyNightMode(mode: NightMode) {
     }
 }
 
+internal fun PlayerRuntimeController.applySpatialAudioMode(mode: SpatialAudioMode) {
+    _uiState.update { it.copy(spatialAudioMode = mode) }
+    if (isUsingMpvEngine()) return
+    val wasActive = spatialAudioProcessor.isSpatialAudioEnabled()
+    spatialAudioProcessor.setMode(mode)
+
+    if (wasActive != spatialAudioProcessor.isSpatialAudioEnabled()) {
+        playbackSpeedAwareAudioSink?.notifyAudioProcessingRequirementChanged()
+        _exoPlayer?.let { player ->
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().build()
+        }
+    }
+}
+
 internal fun PlayerRuntimeController.applyCenterMixLevel(db: Int) {
     val clampedDb = db.coerceIn(CENTER_MIX_LEVEL_MIN_DB, CENTER_MIX_LEVEL_MAX_DB)
     ffmpegAudioRenderer?.setCenterMixLevelDb(clampedDb)
@@ -238,7 +253,8 @@ internal fun PlayerRuntimeController.updateAudioControlAvailability(
         state.copy(
             isAudioAmplificationAvailable = isAudioAmplificationAvailable,
             isCenterMixAvailable = isCenterMixAvailable,
-            isNightModeAvailable = _exoPlayer != null && !isUsingMpvEngine()
+            isNightModeAvailable = _exoPlayer != null && !isUsingMpvEngine(),
+            isSpatialAudioAvailable = _exoPlayer != null && !isUsingMpvEngine()
         )
     }
 }

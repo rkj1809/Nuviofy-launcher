@@ -63,6 +63,11 @@ suspend fun PlayerSettingsDataStore.setNightMode(mode: NightMode) {
         prefs[nightModeKey] = mode.settingValue
     }
 }
+suspend fun PlayerSettingsDataStore.setSpatialAudioMode(mode: SpatialAudioMode) {
+    store().edit { prefs ->
+        prefs[spatialAudioModeKey] = mode.settingValue
+    }
+}
 suspend fun PlayerSettingsDataStore.setAudioAmplificationDb(db: Int) {
     store().edit { prefs ->
         prefs[audioAmplificationDbKey] = db.coerceIn(

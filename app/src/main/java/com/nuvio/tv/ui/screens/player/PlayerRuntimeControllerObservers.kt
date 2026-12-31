@@ -403,6 +403,9 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
             if (settings.nightMode != currentState.nightMode) {
                 applyNightMode(settings.nightMode)
             }
+            if (settings.spatialAudioMode != currentState.spatialAudioMode) {
+                applySpatialAudioMode(settings.spatialAudioMode)
+            }
 
             if (settings.rememberAudioDelayPerDevice && !wasRememberingAudioDelayPerDevice) {
                 applyStoredAudioDelayForCurrentRouteIfEnabled()

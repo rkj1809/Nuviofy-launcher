@@ -41,6 +41,7 @@ internal class SubtitleOffsetRenderersFactory(
     private val videoBoundsFractionProvider: () -> RectF?,
     private val gainAudioProcessor: GainAudioProcessor,
     private val nightModeAudioProcessor: NightModeAudioProcessor,
+    private val spatialAudioProcessor: SpatialAudioProcessor,
     private val downmixEnabled: Boolean,
     private val audioOutputChannels: com.nuvio.tv.data.local.AudioOutputChannels,
     private val downmixNormalizationEnabled: Boolean,
@@ -130,7 +131,7 @@ internal class SubtitleOffsetRenderersFactory(
         }
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(gainAudioProcessor, nightModeAudioProcessor))
+            .setAudioProcessors(arrayOf(gainAudioProcessor, nightModeAudioProcessor, spatialAudioProcessor))
         val baseAudioSink = builder.build()
         // Arc-style HBR output: TrueHD is packed as Dolby MAT (or IEC 61937 MAT bursts),
         // and DTS-HD is packaged into IEC 61937 bursts on a compatible HDMI route.

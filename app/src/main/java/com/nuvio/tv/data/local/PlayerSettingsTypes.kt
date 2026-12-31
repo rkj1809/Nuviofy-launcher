@@ -294,6 +294,18 @@ enum class NightMode(val settingValue: String) {
     }
 }
 
+enum class SpatialAudioMode(val settingValue: String) {
+    OFF("off"),
+    SUBTLE("subtle"),
+    WIDE("wide");
+
+    companion object {
+        fun fromSettingValue(value: String?): SpatialAudioMode {
+            return entries.firstOrNull { it.settingValue == value } ?: OFF
+        }
+    }
+}
+
 /**
  * Data class representing player settings
  */
@@ -322,6 +334,7 @@ data class PlayerSettings(
     val forceOpticalPassthrough: Boolean = false,
     val skipSilence: Boolean = false,
     val nightMode: NightMode = NightMode.OFF,
+    val spatialAudioMode: SpatialAudioMode = SpatialAudioMode.OFF,
     val audioAmplificationDb: Int = 0,
     val centerMixLevelDb: Int = 0,
     val persistAudioAmplification: Boolean = false,
