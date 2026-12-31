@@ -59,6 +59,7 @@ import com.nuvio.tv.core.qr.QrCodeGenerator
 import com.nuvio.tv.core.search.PhoneDictationServer
 import com.nuvio.tv.core.server.DeviceIpAddress
 import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.ui.screens.home.HeroBackdropState
 import com.nuvio.tv.ui.screens.search.SearchUiState
 
 private val KEYPAD_ROWS = listOf(
@@ -374,7 +375,10 @@ fun NewflixSearchContent(
                                     .aspectRatio(2f / 3f),
                                 width = null,
                                 height = null,
-                                onClick = { onNavigateToDetail(item.id, item.apiType, baseUrl) }
+                                onClick = {
+                                    HeroBackdropState.update(item.backdropUrl ?: item.background ?: item.poster)
+                                    onNavigateToDetail(item.id, item.apiType, baseUrl)
+                                }
                             )
                         }
                     }

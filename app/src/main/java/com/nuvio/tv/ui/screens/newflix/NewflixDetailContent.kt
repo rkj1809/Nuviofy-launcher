@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -72,6 +73,7 @@ import com.nuvio.tv.domain.model.NextToWatch
 import com.nuvio.tv.domain.model.Video
 import com.nuvio.tv.domain.model.WatchProgress
 import com.nuvio.tv.domain.model.isSeriesLikeType
+import com.nuvio.tv.ui.screens.home.HeroBackdropState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -169,6 +171,11 @@ fun NewflixDetailContent(
                     .fillMaxWidth(0.78f)
                     .fillMaxHeight(0.90f)
                     .align(Alignment.TopEnd)
+                    .graphicsLayer {
+                        val fade = if (listState.firstVisibleItemIndex > 0) 1f
+                        else (listState.firstVisibleItemScrollOffset / 320f).coerceIn(0f, 1f)
+                        alpha = 1f - 0.85f * fade
+                    }
             )
             Box(
                 modifier = Modifier
@@ -208,8 +215,8 @@ fun NewflixDetailContent(
             item(key = "nf_detail_hero") {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.48f)
-                        .padding(start = 46.dp, end = 16.dp)
+                        .fillMaxWidth(0.54f)
+                        .padding(start = NewflixDimens.SidePadding, end = 16.dp)
                 ) {
                     if (!meta.logo.isNullOrBlank()) {
                         AsyncImage(
@@ -239,7 +246,9 @@ fun NewflixDetailContent(
                             text = metadataLine,
                             color = NewflixColors.TextPrimary.copy(alpha = 0.9f),
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(10.dp))
                     }
@@ -400,7 +409,7 @@ fun NewflixDetailContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 46.dp),
+                                .padding(horizontal = NewflixDimens.SidePadding),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -440,7 +449,7 @@ fun NewflixDetailContent(
                         }
 
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 46.dp),
+                            contentPadding = PaddingValues(horizontal = NewflixDimens.SidePadding),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             items(
@@ -478,10 +487,10 @@ fun NewflixDetailContent(
                             color = NewflixColors.TextPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 46.dp)
+                            modifier = Modifier.padding(horizontal = NewflixDimens.SidePadding)
                         )
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 46.dp),
+                            contentPadding = PaddingValues(horizontal = NewflixDimens.SidePadding),
                             horizontalArrangement = Arrangement.spacedBy(NewflixDimens.RowSpacing)
                         ) {
                             itemsIndexed(
@@ -492,7 +501,10 @@ fun NewflixDetailContent(
                                     item = item,
                                     width = 180.dp,
                                     height = 270.dp,
-                                    onClick = { onRelatedClick(item) }
+                                    onClick = {
+                                        HeroBackdropState.update(item.backdropUrl ?: item.background ?: item.poster)
+                                        onRelatedClick(item)
+                                    }
                                 )
                             }
                         }

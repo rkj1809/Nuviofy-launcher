@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.nuvio.tv.ui.screens.home.HeroBackdropState
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -333,7 +334,12 @@ internal fun NavHostController.navigateNestedDetail(
     itemType: String,
     addonBaseUrl: String? = null
 ) {
-    val route = Screen.Detail.createRoute(itemId, itemType, addonBaseUrl)
+    val route = Screen.Detail.createRoute(
+        itemId = itemId,
+        itemType = itemType,
+        addonBaseUrl = addonBaseUrl,
+        heroBackdropUrl = HeroBackdropState.consumeAndClear()
+    )
     val detailCount = currentBackStack.value.count { it.destination.route == Screen.Detail.route }
     if (detailCount < DETAIL_CHILD_MAX_NESTED_DEPTH) {
         navigate(route)

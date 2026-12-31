@@ -66,6 +66,10 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Precision
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.nuvio.tv.ui.screens.newflix.LocalNewflixMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.nuvio.tv.domain.model.ContentType
@@ -438,25 +442,64 @@ fun MetaDetailsScreen(
                         val loadingBackdropHeightPx = remember(configuration, localDensity) {
                             with(localDensity) { configuration.screenHeightDp.dp.roundToPx() }
                         }
-                        val loadingBackdropRequest = remember(localContext, heroBackdropUrl, loadingBackdropWidthPx, loadingBackdropHeightPx) {
+                        val isNewflixLoading = LocalNewflixMode.current
+                        val loadingBackdropRequest = remember(localContext, heroBackdropUrl, loadingBackdropWidthPx, loadingBackdropHeightPx, isNewflixLoading) {
                             ImageRequest.Builder(localContext)
                                 .data(heroBackdropUrl)
                                 .crossfade(false)
-                                .size(width = loadingBackdropWidthPx, height = loadingBackdropHeightPx)
+                                .apply {
+                                    if (isNewflixLoading) {
+                                        // Tiny decode upscaled with bilinear filtering acts as a smooth, zero-CPU blur on Android 9.
+                                        size(width = 96, height = 54)
+                                        precision(Precision.INEXACT)
+                                    } else {
+                                        size(width = loadingBackdropWidthPx, height = loadingBackdropHeightPx)
+                                    }
+                                }
                                 .build()
                         }
                         if (com.nuvio.tv.mobile.rememberIsMobileView()) {
                             com.nuvio.tv.mobile.MobileDetailPicture(loadingBackdropRequest, visible = { loadingBackdropAlpha })
                             com.nuvio.tv.mobile.MobileDetailShade()
-                        } else AsyncImage(
-                            model = loadingBackdropRequest,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { alpha = loadingBackdropAlpha },
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.TopEnd
-                        )
+                        } else {
+                            AsyncImage(
+                                model = loadingBackdropRequest,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        alpha = if (isNewflixLoading) loadingBackdropAlpha * 0.72f else loadingBackdropAlpha
+                                    },
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.TopEnd
+                            )
+                            if (isNewflixLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                0.0f to Color.Black,
+                                                0.25f to Color.Black.copy(alpha = 0.90f),
+                                                0.55f to Color.Black.copy(alpha = 0.55f),
+                                                1.0f to Color.Black.copy(alpha = 0.20f)
+                                            )
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.55f to Color.Black.copy(alpha = 0.28f),
+                                                0.84f to Color.Black.copy(alpha = 0.92f),
+                                                1.0f to Color.Black
+                                            )
+                                        )
+                                )
+                            }
+                        }
                     } else if (loadingTrailerUrl != null) {
                         Box(
                             modifier = Modifier

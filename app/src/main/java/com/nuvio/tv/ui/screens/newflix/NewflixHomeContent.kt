@@ -58,6 +58,7 @@ import coil3.size.Precision
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.catalogRowLegacyKey
+import com.nuvio.tv.ui.screens.home.HeroBackdropState
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import com.nuvio.tv.ui.screens.home.HomeRow
 import com.nuvio.tv.ui.screens.home.HomeUiState
@@ -151,6 +152,7 @@ fun NewflixHomeContent(
                     onItemFocused = { key -> lastFocusedKey = key },
                     onItemClick = { item ->
                         if (!item.id.startsWith("__placeholder_")) {
+                            HeroBackdropState.update(item.backdropUrl ?: item.background ?: item.poster)
                             onNavigateToDetail(item.id, item.apiType, row.addonBaseUrl)
                         }
                     },
@@ -269,7 +271,10 @@ private fun NewflixContinueWatchingCard(
     val imageUrl = if (focused) backdropUrl else posterUrl
 
     Surface(
-        onClick = onClick,
+        onClick = {
+            HeroBackdropState.update(backdropUrl ?: posterUrl)
+            onClick()
+        },
         modifier = modifier
             .width(width)
             .height(NewflixDimens.CwHeight)

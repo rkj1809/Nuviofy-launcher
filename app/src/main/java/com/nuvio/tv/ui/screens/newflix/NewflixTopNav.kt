@@ -54,16 +54,16 @@ fun NewflixTopNav(
     showClock: Boolean = true
 ) {
     val nav = LocalNewflixNav.current
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .height(NewflixDimens.TopNavHeight)
             .padding(horizontal = NewflixDimens.SidePadding),
-        contentAlignment = Alignment.Center
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Left: Profile badge
         Row(
-            modifier = Modifier.align(Alignment.CenterStart),
             verticalAlignment = Alignment.CenterVertically
         ) {
             var profileFocused by remember { mutableStateOf(false) }
@@ -112,9 +112,10 @@ fun NewflixTopNav(
             }
         }
 
-        // Center: Pill navigation
+        // Center: Pill navigation (uses remaining width so it can never overlap left/right controls)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NewflixIconNavButton(
@@ -150,9 +151,8 @@ fun NewflixTopNav(
 
         // Right: One-click VPN toggle + Bluetooth switcher + clock + Settings gear
         Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             HomeVpnChip()
             NewflixBluetoothChip()
@@ -197,7 +197,9 @@ private fun NewflixPillNavButton(
             color = if (active || focused) NewflixColors.TextPrimary else NewflixColors.TextSecondary,
             fontSize = 15.sp,
             fontWeight = if (active || focused) FontWeight.SemiBold else FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
         )
     }
 }
