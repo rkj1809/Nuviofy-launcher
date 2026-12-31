@@ -2,7 +2,6 @@ package com.nuvio.tv.core.discover
 
 import android.content.Context
 import android.util.Log
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.data.remote.api.TmdbApi
 import com.nuvio.tv.domain.model.DiscoverExclusions
@@ -251,7 +250,7 @@ class DiscoverPicksBuilder @Inject constructor(
 
     /** The most popular films and series made in one language, a page of each. */
     private suspend fun popularIn(code: String, language: String?): List<DiscoverPick> = coroutineScope {
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val films = async {
             runCatching {
                 tmdbApi.discoverMovies(apiKey = key, language = language, sortBy = "popularity.desc", voteCountGte = POPULAR_FILM_VOTES, withOriginalLanguage = code)
@@ -273,13 +272,13 @@ class DiscoverPicksBuilder @Inject constructor(
     private suspend fun keywordPicks(keyword: Int): List<DiscoverPick> {
         val films = runCatching {
             tmdbApi.discoverMovies(
-                apiKey = BuildConfig.TMDB_API_KEY, sortBy = "vote_average.desc", voteCountGte = KEYWORD_MIN_VOTES,
+                apiKey = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey, sortBy = "vote_average.desc", voteCountGte = KEYWORD_MIN_VOTES,
                 withKeywords = keyword.toString()
             )
         }.getOrNull()?.body()?.results.orEmpty().mapNotNull { it.toPick(false) }
         val series = runCatching {
             tmdbApi.discoverTv(
-                apiKey = BuildConfig.TMDB_API_KEY, sortBy = "vote_average.desc", voteCountGte = KEYWORD_MIN_VOTES,
+                apiKey = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey, sortBy = "vote_average.desc", voteCountGte = KEYWORD_MIN_VOTES,
                 withKeywords = keyword.toString()
             )
         }.getOrNull()?.body()?.results.orEmpty().mapNotNull { it.toPick(true) }
@@ -287,7 +286,7 @@ class DiscoverPicksBuilder @Inject constructor(
     }
 
     private suspend fun personPicks(person: Int): List<DiscoverPick> {
-        val crew = runCatching { tmdbApi.getPersonCombinedCredits(person, BuildConfig.TMDB_API_KEY) }
+        val crew = runCatching { tmdbApi.getPersonCombinedCredits(person, com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey) }
             .getOrNull()?.body()?.crew.orEmpty()
         return crew.filter { it.job in setOf("Director", "Writer", "Screenplay", "Creator") && (it.voteCount ?: 0) >= PERSON_MIN_VOTES }
             .sortedByDescending { it.voteAverage ?: 0.0 }
@@ -316,7 +315,7 @@ class DiscoverPicksBuilder @Inject constructor(
         val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val to = day.format(java.util.Date(now))
         val from = day.format(java.util.Date(now - FRESH_WINDOW_MS))
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val gate = Semaphore(MAX_REQUESTS)
         return coroutineScope {
             (1..FRESH_PAGES).flatMap { page ->
@@ -334,7 +333,7 @@ class DiscoverPicksBuilder @Inject constructor(
             (1..FRESH_PAGES).map { page ->
                 async {
                     gate.withPermit {
-                        runCatching { tmdbApi.getTrendingWeek(BuildConfig.TMDB_API_KEY, language, page) }.getOrNull()?.body()?.results.orEmpty()
+                        runCatching { tmdbApi.getTrendingWeek(com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey, language, page) }.getOrNull()?.body()?.results.orEmpty()
                             .filter { it.mediaType == "movie" || it.mediaType == "tv" }
                             .mapNotNull { it.toPick(false) }
                     }

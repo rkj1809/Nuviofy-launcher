@@ -2,7 +2,6 @@ package com.nuvio.tv.core.discover
 
 import android.content.Context
 import android.util.Log
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.local.DiscoverStore
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
 import com.nuvio.tv.data.remote.api.TmdbApi
@@ -338,7 +337,7 @@ class DiscoverPicksFinder @Inject constructor(
 
     suspend fun moreLike(pick: DiscoverPick): List<DiscoverPick> {
         val language = tmdbSettings.settings.first().language
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val body = runCatching {
             if (pick.tv) tmdbApi.getTvRecommendations(pick.tmdbId, key, language) else tmdbApi.getMovieRecommendations(pick.tmdbId, key, language)
         }.getOrNull()?.body()
@@ -351,7 +350,7 @@ class DiscoverPicksFinder @Inject constructor(
         val total = fromCountryCounts[country] ?: run {
             val language = tmdbSettings.settings.first().language
             val answers = DiscoverAnswers(tunes = setOf(DiscoverTune.FROM_COUNTRY)).slice(country = country)
-            val key = BuildConfig.TMDB_API_KEY
+            val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
             val counted = coroutineScope {
                 val films = async {
                     val f = answers.movie ?: return@async null
@@ -384,7 +383,7 @@ class DiscoverPicksFinder @Inject constructor(
 
     private suspend fun fetchDetail(pick: DiscoverPick, withRating: Boolean): DiscoverPickDetail? {
         val language = tmdbSettings.settings.first().language
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val details = runCatching {
             if (pick.tv) tmdbApi.getTvDetails(pick.tmdbId, key, language) else tmdbApi.getMovieDetails(pick.tmdbId, key, language)
         }.getOrNull()?.body() ?: return null
@@ -406,7 +405,7 @@ class DiscoverPicksFinder @Inject constructor(
         expireTitles()
         val keptAs = "$tv:$tmdbId|$language"
         keptLogos[keptAs]?.let { return it.ifEmpty { null } }
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val body = runCatching {
             val wanted = "$language,en,null"
             if (tv) tmdbApi.getTvImages(tmdbId, key, wanted) else tmdbApi.getMovieImages(tmdbId, key, wanted)
@@ -420,7 +419,7 @@ class DiscoverPicksFinder @Inject constructor(
 
     private suspend fun certification(pick: DiscoverPick): String? = runCatching {
         val country = discoverRegion()
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         if (pick.tv) {
             val results = tmdbApi.getTvContentRatings(pick.tmdbId, key).body()?.results.orEmpty()
             discoverCertification(country) { code -> results.firstOrNull { it.iso31661 == code }?.rating?.takeIf { it.isNotBlank() } }
@@ -438,7 +437,7 @@ class DiscoverPicksFinder @Inject constructor(
         discover(f, true, sortBy, page, tmdbSettings.settings.first().language)
 
     private suspend fun discover(f: TmdbCollectionFilters, tv: Boolean, sortBy: String?, page: Int, language: String): List<DiscoverPick> {
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val body = runCatching {
             if (tv) tmdbApi.discoverTv(
                 apiKey = key, language = language, page = page, sortBy = sortBy ?: POPULAR,

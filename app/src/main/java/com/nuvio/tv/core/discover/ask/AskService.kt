@@ -1,7 +1,6 @@
 package com.nuvio.tv.core.discover.ask
 
 import android.content.Context
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.poster.CustomPosterScreen
 import com.nuvio.tv.core.discover.DiscoverArtwork
 import com.nuvio.tv.core.network.NetworkResult
@@ -107,8 +106,8 @@ class TmdbAskTitleLookup @Inject constructor(
         val order = if (pick.isSeries == true) listOf(true, false) else listOf(false, true)
         for (series in order) {
             val results = try {
-                val response = if (series) tmdbApi.searchTvIn(BuildConfig.TMDB_API_KEY, pick.title, language)
-                else tmdbApi.searchMoviesIn(BuildConfig.TMDB_API_KEY, pick.title, language)
+                val response = if (series) tmdbApi.searchTvIn(com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey, pick.title, language)
+                else tmdbApi.searchMoviesIn(com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey, pick.title, language)
                 response.body()?.results.orEmpty()
             } catch (e: CancellationException) {
                 throw e

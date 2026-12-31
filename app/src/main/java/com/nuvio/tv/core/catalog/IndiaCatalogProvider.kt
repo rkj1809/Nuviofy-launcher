@@ -1,6 +1,6 @@
 package com.nuvio.tv.core.catalog
 
-import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.core.tmdb.TmdbApiKeyStore
 import com.nuvio.tv.core.tmdb.TmdbService
 import com.nuvio.tv.data.remote.api.TmdbApi
 import com.nuvio.tv.data.remote.api.TmdbDiscoverResult
@@ -21,14 +21,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Curated built-in Home rows for India (Hindi + English + Worldwide by popularity)
- * powered directly by TMDB. Automatically hidden if BuildConfig.TMDB_API_KEY is blank.
+ * powered directly by TMDB. Reacts live when a user saves/clears their key via phone in Settings.
  */
 @Singleton
 class IndiaCatalogProvider @Inject constructor(
@@ -71,10 +71,10 @@ class IndiaCatalogProvider @Inject constructor(
         )
     )
 
-    override val addons: Flow<List<Addon>> = if (BuildConfig.TMDB_API_KEY.isBlank()) {
-        flowOf(emptyList())
-    } else {
-        flowOf(
+    override val addons: Flow<List<Addon>> = TmdbApiKeyStore.keyFlow.map { key ->
+        if (key.isBlank()) {
+            emptyList()
+        } else {
             listOf(
                 Addon(
                     id = ADDON_ID,
@@ -88,16 +88,17 @@ class IndiaCatalogProvider @Inject constructor(
                     resources = listOf(AddonResource(name = "catalog", types = emptyList(), idPrefixes = null))
                 )
             )
-        )
+        }
     }
 
     override val defaultFirstRank: Int = 0
 
-    override val defaultFirstKeys: List<String> = if (BuildConfig.TMDB_API_KEY.isBlank()) {
-        emptyList()
-    } else {
-        catalogs.map { BuiltInCatalogs.homeKey(ADDON_ID, it.apiType, it.id) }
-    }
+    override val defaultFirstKeys: List<String>
+        get() = if (TmdbApiKeyStore.currentKey.isBlank()) {
+            emptyList()
+        } else {
+            catalogs.map { BuiltInCatalogs.homeKey(ADDON_ID, it.apiType, it.id) }
+        }
 
     override fun handles(baseUrl: String?): Boolean = baseUrl == BASE_URL
 
@@ -114,7 +115,7 @@ class IndiaCatalogProvider @Inject constructor(
         extraArgs: Map<String, String>,
         posterPattern: String
     ): CatalogRow = withContext(Dispatchers.IO) {
-        val apiKey = BuildConfig.TMDB_API_KEY
+        val apiKey = TmdbApiKeyStore.currentKey
         val contentType = if (type.equals("series", ignoreCase = true)) ContentType.SERIES else ContentType.MOVIE
         val tmdbMediaType = if (contentType == ContentType.SERIES) "tv" else "movie"
         val page = (skip / PAGE_SIZE) + 1

@@ -2,7 +2,6 @@ package com.nuvio.tv.core.discover
 
 import android.content.Context
 import android.util.Log
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.remote.api.TmdbApi
 import com.nuvio.tv.domain.model.DiscoverPick
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +64,7 @@ internal class DiscoverAnimeRecapList(private val context: Context, private val 
         var page = 1
         while (page <= RECAP_PAGES) {
             val body = tmdbApi.discoverMovies(
-                apiKey = BuildConfig.TMDB_API_KEY,
+                apiKey = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey,
                 page = page,
                 sortBy = "vote_count.desc",
                 voteCountGte = RECAP_MIN_VOTES,

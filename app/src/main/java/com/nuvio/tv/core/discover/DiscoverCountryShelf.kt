@@ -1,7 +1,6 @@
 package com.nuvio.tv.core.discover
 
 import android.content.Context
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.ratinglimit.ratingLimitGateOrNull
 import com.nuvio.tv.data.local.DiscoverStore
 import com.nuvio.tv.data.local.TmdbSettingsDataStore
@@ -305,7 +304,7 @@ class DiscoverCountryShelfSource @Inject constructor(
     private suspend fun withOpeningDates(films: List<DiscoverCountryCandidate>, country: String): List<DiscoverCountryCandidate> {
         val code = country.uppercase(Locale.ROOT)
         val gate = Semaphore(DATES_AT_ONCE)
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         return coroutineScope {
             films.take(DISCOVER_COUNTRY_ROW_MOST).map { film ->
                 async {
@@ -320,7 +319,7 @@ class DiscoverCountryShelfSource @Inject constructor(
     }
 
     private suspend fun discover(f: TmdbCollectionFilters, tv: Boolean, query: DiscoverCountryQuery, language: String): List<DiscoverCountryCandidate>? {
-        val key = BuildConfig.TMDB_API_KEY
+        val key = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         val response = runCatching {
             if (tv) tmdbApi.discoverTv(
                 apiKey = key, language = language, sortBy = POPULAR,

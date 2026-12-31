@@ -1,7 +1,6 @@
 package com.nuvio.tv.core.tmdb
 
 import android.util.Log
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.remote.api.TmdbApi
 import java.util.concurrent.ConcurrentHashMap
 
@@ -28,7 +27,7 @@ object TvdbToTmdb {
         val key = "$tvdbId:${if (movie) "movie" else "tv"}"
         cache[key]?.let { return it }
         return try {
-            val response = api.findByExternalId(tvdbId, BuildConfig.TMDB_API_KEY, "tvdb_id")
+            val response = api.findByExternalId(tvdbId, TmdbApiKeyStore.currentKey, "tvdb_id")
             val body = response.body()
             val found = if (movie) body?.movieResults?.firstOrNull() else body?.tvResults?.firstOrNull()
             found?.id?.also { cache[key] = it }

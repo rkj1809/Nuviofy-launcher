@@ -4,10 +4,9 @@ import android.util.Log
 import com.nuvio.tv.data.remote.api.TmdbVideoResult
 import com.nuvio.tv.domain.model.MetaTrailer
 import java.util.Locale
-import com.nuvio.tv.BuildConfig
 
 private const val TAG = "TmdbMetadataService"
-private val TMDB_API_KEY = BuildConfig.TMDB_API_KEY
+private val TMDB_API_KEY: String get() = TmdbApiKeyStore.currentKey
 
 internal suspend fun TmdbMetadataService.fetchTmdbTrailers(
     tmdbId: Int,

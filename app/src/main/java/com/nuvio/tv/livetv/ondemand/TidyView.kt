@@ -2,7 +2,6 @@ package com.nuvio.tv.livetv.ondemand
 
 import android.content.Context
 import android.util.Log
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.remote.api.TmdbApi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -797,7 +796,7 @@ class TidyViewSource @Inject constructor(
     private fun yearOf(date: String?): Int? = date?.take(4)?.toIntOrNull()?.takeIf { it > 1800 }
 
     private companion object {
-        val KEY: String = BuildConfig.TMDB_API_KEY
+        val KEY: String get() = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         const val BACKDROP = "https://image.tmdb.org/t/p/w780"
         const val PHOTO = "https://image.tmdb.org/t/p/w342"
         /** 25 pages of 20: TMDB's top 500 this week, so ~200 of them are likely in a big catalog. */

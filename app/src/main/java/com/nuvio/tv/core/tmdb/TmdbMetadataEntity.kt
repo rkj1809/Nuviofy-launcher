@@ -10,10 +10,9 @@ import java.util.Locale
 import kotlinx.coroutines.withContext
 import com.nuvio.tv.core.tmdb.TmdbMetadataService.Companion.ENTITY_RAIL_MAX_ITEMS
 import com.nuvio.tv.core.tmdb.TmdbMetadataService.Companion.TOP_RATED_VOTE_COUNT_FLOOR
-import com.nuvio.tv.BuildConfig
 
 private const val TAG = "TmdbMetadataService"
-private val TMDB_API_KEY = BuildConfig.TMDB_API_KEY
+private val TMDB_API_KEY: String get() = TmdbApiKeyStore.currentKey
 
 suspend fun TmdbMetadataService.fetchEntityBrowse(
     entityKind: TmdbEntityKind,

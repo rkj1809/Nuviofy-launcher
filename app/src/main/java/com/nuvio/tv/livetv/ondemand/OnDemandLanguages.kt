@@ -1,7 +1,6 @@
 package com.nuvio.tv.livetv.ondemand
 
 import android.util.Log
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.remote.api.TmdbApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -235,7 +234,7 @@ class OnDemandLanguages @Inject constructor(
 
     companion object {
         private const val TAG = "OnDemandLang"
-        private val KEY = BuildConfig.TMDB_API_KEY
+        private val KEY: String get() = com.nuvio.tv.core.tmdb.TmdbApiKeyStore.currentKey
         private const val AT_ONCE = 6
         /** How long a stream list waits for a title's other names. */
         private const val NAMES_WAIT_MS = 5_000L

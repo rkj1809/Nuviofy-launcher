@@ -5,30 +5,56 @@ package com.nuvio.tv.ui.screens.settings
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.core.build.AppFeaturePolicy
+import com.nuvio.tv.core.qr.QrCodeGenerator
+import com.nuvio.tv.core.server.DeviceIpAddress
+import com.nuvio.tv.core.tmdb.TmdbApiKeyStore
 import com.nuvio.tv.data.local.AVAILABLE_TMDB_LANGUAGES
 import com.nuvio.tv.data.local.displayName
 
@@ -53,7 +79,9 @@ fun TmdbSettingsContent(
     initialFocusRequester: FocusRequester? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val effectiveKey by TmdbApiKeyStore.keyFlow.collectAsState()
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showPhoneKeyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -77,12 +105,18 @@ fun TmdbSettingsContent(
                 contentPadding = PaddingValues(bottom = NuvioTheme.spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                item(key = "tmdb_enabled") {
-                    SettingsToggleRow(
-                        title = stringResource(R.string.tmdb_enable_title),
-                        subtitle = stringResource(R.string.tmdb_enable_subtitle),
-                        checked = uiState.enabled,
-                        onToggle = { viewModel.onEvent(TmdbSettingsEvent.ToggleEnabled(!uiState.enabled)) },
+                item(key = "tmdb_api_key_phone") {
+                    val keyValue = when {
+                        TmdbApiKeyStore.hasUserKey -> "Custom key"
+                        effectiveKey.isNotBlank() -> "Built-in key"
+                        else -> "Not set"
+                    }
+                    SettingsActionRow(
+                        title = "API Key (Phone / QR)",
+                        subtitle = "Scan a QR code with your phone to add, replace, or clear your own TMDB v3 API key",
+                        value = keyValue,
+                        leadingIcon = Icons.Default.QrCode2,
+                        onClick = { showPhoneKeyDialog = true },
                         modifier = Modifier
                             .padding(top = NuvioTheme.spacing.xxs)
                             .then(
@@ -90,7 +124,17 @@ fun TmdbSettingsContent(
                                     Modifier.focusRequester(initialFocusRequester)
                                 } else {
                                     Modifier
-                                })
+                                }
+                            )
+                    )
+                }
+
+                item(key = "tmdb_enabled") {
+                    SettingsToggleRow(
+                        title = stringResource(R.string.tmdb_enable_title),
+                        subtitle = stringResource(R.string.tmdb_enable_subtitle),
+                        checked = uiState.enabled,
+                        onToggle = { viewModel.onEvent(TmdbSettingsEvent.ToggleEnabled(!uiState.enabled)) }
                     )
                 }
 
@@ -266,6 +310,10 @@ fun TmdbSettingsContent(
         }
     }
 
+    if (showPhoneKeyDialog) {
+        TmdbApiKeyPhoneDialog(onDismiss = { showPhoneKeyDialog = false })
+    }
+
     if (showLanguageDialog) {
         LanguageSelectionDialog(
             title = stringResource(R.string.tmdb_language_dialog_title),
@@ -277,5 +325,99 @@ fun TmdbSettingsContent(
             },
             onDismiss = { showLanguageDialog = false }
         )
+    }
+}
+
+@Composable
+private fun TmdbApiKeyPhoneDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var serverUrl by remember { mutableStateOf<String?>(null) }
+    var qrBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(context) {
+        val ip = DeviceIpAddress.get(context)
+        val server = if (!ip.isNullOrBlank()) {
+            TmdbKeyPhoneServer(ip) { _, msg -> statusMessage = msg }
+        } else null
+        val startedUrl = server?.start()
+        serverUrl = startedUrl
+        qrBitmap = startedUrl?.let { runCatching { QrCodeGenerator.generate(it, 512) }.getOrNull() }
+        onDispose { server?.stop() }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .width(440.dp)
+                .background(Color(0xFF141414), RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0xFF2A2A2A), RoundedCornerShape(16.dp))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "TMDB API Key via Phone",
+                color = Color.White,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Scan this QR code or open the link below on your phone (same Wi-Fi) to paste your free TMDB v3 API key.",
+                color = Color(0xFFB3B3B3),
+                fontSize = 13.sp
+            )
+            qrBitmap?.let { bmp ->
+                Box(
+                    modifier = Modifier
+                        .size(210.dp)
+                        .background(Color.White, RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "QR code for TMDB key entry",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            Text(
+                text = serverUrl ?: "Connect this TV to Wi-Fi / LAN first",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            statusMessage?.let { msg ->
+                Text(
+                    text = msg,
+                    color = Color(0xFF4ADE80),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Surface(
+                onClick = onDismiss,
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(22.dp)),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color(0xFF232323),
+                    focusedContainerColor = Color.White,
+                    contentColor = Color.White,
+                    focusedContentColor = Color.Black
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
+            ) {
+                Text(
+                    text = "Done",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
+                )
+            }
+        }
     }
 }

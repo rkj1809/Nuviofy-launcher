@@ -13,10 +13,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import com.nuvio.tv.BuildConfig
 
 private const val TAG = "TmdbMetadataService"
-private val TMDB_API_KEY = BuildConfig.TMDB_API_KEY
+private val TMDB_API_KEY: String get() = TmdbApiKeyStore.currentKey
 
 suspend fun TmdbMetadataService.fetchEpisodeEnrichment(
     tmdbId: String,
