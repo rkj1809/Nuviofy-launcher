@@ -110,21 +110,15 @@ if (launcherTestAbi != "x86_64") {
 if (launcherTestAbi != "x86_64") {
     rootProject.findProject(":vpn-android")?.tasks?.matching { it.name in ["compileHttpTunnelAmd64", "compileHttpTunnel386"] }
         ?.configureEach { enabled = false }
-    // Its OpenVPN library (CMake) likewise: build it for the two ARM ABIs only.
-    rootProject.findProject(":vpn-android")?.plugins?.withId("com.android.library") {
-        rootProject.project(":vpn-android").android.defaultConfig.externalNativeBuild.cmake.abiFilters("armeabi-v7a", "arm64-v8a")
-    }
 }
+// OpenVPN native libraries removed (WireGuard + HTTP tunnel kept).
+jniLibs.excludes.addAll(["lib/*/libnuvio-openvpn.so", "lib/*/libnuvio-openvpn2.so", "lib/*/libnuvio-openvpn2-engine.so"])
 // The same for the recording tool's commercial finder (Comskip), compiled for four ABIs by native/dvr.
 if (launcherTestAbi != "x86_64") {
     tasks.matching { it.name in ["buildRecordingComskipx86", "buildRecordingComskipx86_64"] }.configureEach { enabled = false }
 }
-// Only the languages the app is translated into (its own values-xx folders, plus English). Its libraries bring
-// translations for about 80 more, which only sit in resources.arsc: nothing else in the app is in those languages.
-def appLocales = file("src/main/res").listFiles().findAll { it.isDirectory() && it.name.startsWith("values-") }
-    .collect { it.name.substring("values-".length()) }
-    .findAll { it ==~ /[a-z]{2,3}(-r[A-Z]{2})?/ || it.startsWith("b+") }
-android.defaultConfig.resourceConfigurations.addAll(["en"] + appLocales)
+// Keep only English, Hindi, Korean, and Spanish (drops ~32 unused language packs).
+android.defaultConfig.resourceConfigurations.addAll(["en", "hi", "ko", "es"])
 // Nuvio One 1.2.0-beta.5 packages its Usenet engine (libnuvio_usenet.so, a Go program, about 9 MB for the two ARM ABIs)
 // but nothing in the app starts it yet: its Kotlin side (core/usenet, UsenetSidecar) is only in a test. Leave the
 // engine out, and skip fetching it, until that package exists in src/main; then this turns itself off.

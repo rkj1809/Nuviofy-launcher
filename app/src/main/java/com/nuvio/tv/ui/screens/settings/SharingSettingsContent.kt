@@ -247,6 +247,7 @@ internal fun SharingSettingsContent(
                         }
                     }
                     // ------------------------------------------------ Sync to your other devices
+                    if (cloud.available) {
                     sectionHeader(SharingSections.SYNC, context.getString(R.string.sharing_group_sync), syncStatus, Icons.Default.Sync, open, sectionRequester(SharingSections.SYNC), ::toggle)
                     if (SharingSections.SYNC in open) {
                         if (cloud.available) {
@@ -317,6 +318,7 @@ internal fun SharingSettingsContent(
                         } else {
                             item(key = "sync_unavailable") { SettingsNote(context.getString(R.string.iptv_settings_google_drive_sync_needs_to_be_set_up), indent) }
                         }
+                    }
                     }
                     // ------------------------------------------------ Backups
                     sectionHeader(SharingSections.BACKUPS, context.getString(R.string.sharing_section_backups), backupMessage ?: context.getString(R.string.iptv_backup_file_summary),

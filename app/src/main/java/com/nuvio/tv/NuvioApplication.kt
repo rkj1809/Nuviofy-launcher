@@ -199,6 +199,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         com.nuvio.tv.livetv.data.ForkDns.init(this)
         // Adult On Demand titles never stay in Continue watching.
         onDemandAdultGuard.get().start()
+        // Runtime user-supplied TMDB v3 API key (falls back to BuildConfig.TMDB_API_KEY).
+        com.nuvio.tv.core.tmdb.TmdbApiKeyStore.init(this)
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
@@ -211,11 +213,10 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // once this process has finished starting (about 15 s on a Chromecast with Google TV while it boots).
         // Anything the first frame and the takeover do not need runs on a background thread instead.
         kotlin.concurrent.thread(name = "app-startup", isDaemon = true) {
-            runCatching { SentryInitializer.start(this, sentrySettingsDataStore.get()) }
-            // Creating these starts their own work (the account sync, the Simkl id flow), as it did when they were eager.
+            // Disabled Sentry crash reporting on launch for lower background overhead on personal fork.
+            // Creating these starts their own work (the account sync), as it did when they were eager.
             runCatching { startupSyncService.get() }
-            runCatching { simklAnimeIdPreferenceHolder.get() }
-            runCatching { serverUserStateProjection.get().start() }
+            // Disabled Simkl and Media Server startup sync (not used in this fork).
             // Keeps this app's own accessibility service switched on once the phone setup has
             // granted the permission. Reads system settings, so it runs off the main thread.
             runCatching { com.nuvio.tv.core.launcher.AccessibilityWatchdog.start(this) }
@@ -343,7 +344,13 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             .crossfade(false)
             .precision(coil3.size.Precision.INEXACT)
             .allowHardware(false)
-            .allowRgb565(imagePerformancePreferences.get().rgb565Enabled)
+            .allowRgb565(
+                lowRam ||
+                    ((getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.let { am ->
+                        ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem / (1024 * 1024) <= 2048
+                    } == true) ||
+                    imagePerformancePreferences.get().rgb565Enabled
+            )
             .build()
     }
 }

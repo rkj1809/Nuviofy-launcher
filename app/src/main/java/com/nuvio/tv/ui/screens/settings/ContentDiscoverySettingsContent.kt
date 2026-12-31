@@ -128,13 +128,6 @@ private fun ContentDiscoveryHub(
                     leadingIcon = Icons.Default.Extension,
                     modifier = rowModifier(ADDONS_ROW)
                 )
-                SettingsActionRow(
-                    title = stringResource(R.string.settings_media_servers),
-                    subtitle = stringResource(R.string.settings_media_servers_subtitle),
-                    onClick = onNavigateToServers,
-                    leadingIcon = Icons.Default.Dns,
-                    modifier = Modifier.focusRequester(serversFocusRequester)
-                )
                 if (showPlugins) {
                     SettingsActionRow(
                         title = stringResource(R.string.plugin_title),
