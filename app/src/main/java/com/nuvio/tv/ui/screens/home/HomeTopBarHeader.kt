@@ -363,7 +363,7 @@ internal fun ScreensaverClock(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun HomeTopBarClock() {
+internal fun HomeTopBarClock(color: Color = NuvioTheme.skin.overlayInk) {
     val context = LocalContext.current
     val clockMode by LauncherClockFormat.mode.collectAsState()
     val time by produceState(initialValue = formatClock(context), clockMode) {
@@ -382,7 +382,7 @@ internal fun HomeTopBarClock() {
             lineHeight = 20.sp,
             letterSpacing = (-0.02).em
         ),
-        color = NuvioTheme.skin.overlayInk,
+        color = color,
         maxLines = 1
     )
 }

@@ -476,6 +476,9 @@ fun HomeScreen(
                                                 type = row.apiType
                                             )
                                         )
+                                    },
+                                    onRequestLazyCatalogLoad = { catalogKey ->
+                                        viewModel.requestLazyCatalogLoad(catalogKey)
                                     }
                                 )
 

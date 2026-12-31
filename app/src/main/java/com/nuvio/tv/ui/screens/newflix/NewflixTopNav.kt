@@ -1,11 +1,12 @@
 package com.nuvio.tv.ui.screens.newflix
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
@@ -65,22 +67,20 @@ fun NewflixTopNav(
             verticalAlignment = Alignment.CenterVertically
         ) {
             var profileFocused by remember { mutableStateOf(false) }
+            val profileShape = RoundedCornerShape(8.dp)
             Surface(
                 onClick = { nav.onSwitchProfile?.invoke() ?: nav.onOpenTab(NewflixTab.SETTINGS) },
-                modifier = Modifier
-                    .onFocusChanged { profileFocused = it.isFocused }
-                    .then(
-                        if (profileFocused) {
-                            Modifier.border(2.dp, NewflixColors.FocusBorder, RoundedCornerShape(8.dp))
-                        } else {
-                            Modifier
-                        }
-                    ),
-                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+                modifier = Modifier.onFocusChanged { profileFocused = it.isFocused },
+                shape = ClickableSurfaceDefaults.shape(profileShape),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = Color.Transparent,
                     focusedContainerColor = Color.Transparent
-                )
+                ),
+                border = ClickableSurfaceDefaults.border(
+                    border = Border.None,
+                    focusedBorder = Border(BorderStroke(2.dp, NewflixColors.FocusBorder), shape = profileShape)
+                ),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -146,24 +146,25 @@ fun NewflixTopNav(
                 active = activeTab == NewflixTab.APPS,
                 onClick = { nav.onOpenTab(NewflixTab.APPS) }
             )
+        }
+
+        // Right: One-click VPN toggle + Bluetooth switcher + clock + Settings gear
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            HomeVpnChip()
+            NewflixBluetoothChip()
+            if (showClock) {
+                HomeTopBarClock(color = NewflixColors.TextMuted)
+            }
             NewflixIconNavButton(
                 icon = Icons.Outlined.Settings,
                 contentDescription = "Settings",
                 active = activeTab == NewflixTab.SETTINGS,
                 onClick = { nav.onOpenTab(NewflixTab.SETTINGS) }
             )
-        }
-
-        // Right: One-click VPN toggle + subtle clock
-        Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            HomeVpnChip()
-            if (showClock) {
-                HomeTopBarClock()
-            }
         }
     }
 }
@@ -179,16 +180,15 @@ private fun NewflixPillNavButton(
     val shape = RoundedCornerShape(22.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused) Modifier.border(NewflixDimens.FocusStroke, NewflixColors.FocusBorder, shape)
-                else Modifier
-            ),
+        modifier = modifier.onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (active) NewflixColors.PillActive else Color.Transparent,
             focusedContainerColor = if (active) NewflixColors.PillActive else NewflixColors.KeyFill
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(NewflixDimens.FocusStroke, NewflixColors.FocusBorder), shape = shape)
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
@@ -215,19 +215,22 @@ private fun NewflixIconNavButton(
         onClick = onClick,
         modifier = modifier
             .size(38.dp)
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused) Modifier.border(NewflixDimens.FocusStroke, NewflixColors.FocusBorder, CircleShape)
-                else Modifier
-            ),
+            .onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (active) NewflixColors.PillActive else Color.Transparent,
             focusedContainerColor = NewflixColors.KeyFill
         ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(NewflixDimens.FocusStroke, NewflixColors.FocusBorder), shape = CircleShape)
+        ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,

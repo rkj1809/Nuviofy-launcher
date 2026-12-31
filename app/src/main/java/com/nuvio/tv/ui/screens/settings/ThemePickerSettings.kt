@@ -44,8 +44,9 @@ import com.nuvio.tv.ui.components.NuvioRowCard
 /** The themes to pick from, for the launcher or for Settings, side by side in a settings card. [title] finds it in Search Settings. */
 @Composable
 internal fun SkinPickerRow(title: String, selected: ThemeChoice, mine: List<MyTheme>, onSelect: (ThemeChoice) -> Unit) {
-    // The built-in ones first, then the profile's own under them, as wide.
-    (AppSkin.entries + mine).chunked(AppSkin.entries.size).forEachIndexed { index, choices ->
+    // Only keep Material and Newflix visible in the picker so each card has generous room.
+    val visibleBuiltIns = listOf(AppSkin.MATERIAL, AppSkin.NEWFLIX)
+    (visibleBuiltIns + mine).chunked(visibleBuiltIns.size).forEachIndexed { index, choices ->
         val focusRequesters = remember(choices.map { it.key }) { choices.associate { it.key to FocusRequester() } }
         Row(
             modifier = Modifier
@@ -68,7 +69,7 @@ internal fun SkinPickerRow(title: String, selected: ThemeChoice, mine: List<MyTh
                         .focusRequester(focusRequesters.getValue(choice.key))
                 )
             }
-            repeat(AppSkin.entries.size - choices.size) { Spacer(Modifier.weight(1f)) }
+            repeat(visibleBuiltIns.size - choices.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -78,6 +79,7 @@ private fun AppSkin.localizedName(): String = when (this) {
     AppSkin.CLASSIC -> stringResource(R.string.theme_classic)
     AppSkin.GLASS -> stringResource(R.string.theme_glass)
     AppSkin.MATERIAL -> stringResource(R.string.theme_material)
+    AppSkin.NEWFLIX -> stringResource(R.string.theme_newflix)
 }
 
 @Composable
@@ -85,6 +87,7 @@ private fun AppSkin.localizedDescription(): String = when (this) {
     AppSkin.CLASSIC -> stringResource(R.string.theme_classic_desc)
     AppSkin.GLASS -> stringResource(R.string.theme_glass_desc)
     AppSkin.MATERIAL -> stringResource(R.string.theme_material_desc)
+    AppSkin.NEWFLIX -> stringResource(R.string.theme_newflix_desc)
 }
 
 /** One choice out of a few, as a card with its name, a line about it, and a tick on the one in use. */

@@ -29,8 +29,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class ThemeSettingsUiState(
-    val launcherSkin: ThemeChoice = AppSkin.CLASSIC,
-    val settingsSkin: ThemeChoice = AppSkin.CLASSIC,
+    val launcherSkin: ThemeChoice = AppSkin.NEWFLIX,
+    val settingsSkin: ThemeChoice = AppSkin.NEWFLIX,
     val myThemes: List<MyTheme> = emptyList(),
     val themesLoaded: Boolean = false,
     val selectedTheme: AppTheme = AppTheme.WHITE,

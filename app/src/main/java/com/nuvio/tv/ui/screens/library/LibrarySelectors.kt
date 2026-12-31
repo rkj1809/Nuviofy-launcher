@@ -197,8 +197,29 @@ internal fun LibrarySelectorsRow(
                     }
                 )
             }
+
+            if (genres.isEmpty() && years.isEmpty()) {
+                val watchedFilterLabel = stringResource(selectedWatchedFilter.labelResId)
+                LibraryDropdownPicker(
+                    modifier = Modifier.weight(1f),
+                    upFocusRequester = upFocusRequester,
+                    title = stringResource(R.string.library_filter_watched),
+                    value = watchedFilterLabel,
+                    selectedValue = selectedWatchedFilter.key,
+                    expanded = expandedPicker == "watched",
+                    options = LibraryWatchedFilter.entries.map {
+                        LibraryOption(stringResource(it.labelResId), it.key)
+                    },
+                    onExpandedChange = { onExpandedChange("watched", it) },
+                    onSelect = { option ->
+                        LibraryWatchedFilter.entries.firstOrNull { it.key == option.value }
+                            ?.let(onSelectWatchedFilter)
+                    }
+                )
+            }
         }
 
+        if (genres.isNotEmpty() || years.isNotEmpty()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
@@ -255,6 +276,7 @@ internal fun LibrarySelectorsRow(
                         ?.let(onSelectWatchedFilter)
                 }
             )
+        }
         }
     }
 }

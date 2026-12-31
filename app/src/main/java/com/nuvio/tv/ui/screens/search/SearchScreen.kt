@@ -633,6 +633,9 @@ fun SearchScreen(
     val imeTeardownKeyBypass = remember { ImeTeardownKeyBypass() }
 
     if (com.nuvio.tv.ui.screens.newflix.LocalNewflixMode.current) {
+        BackHandler(enabled = uiState.query.isNotBlank()) {
+            viewModel.onEvent(SearchEvent.QueryChanged(""))
+        }
         com.nuvio.tv.ui.screens.newflix.NewflixSearchContent(
             uiState = uiState,
             onQueryChange = { q -> viewModel.onEvent(SearchEvent.QueryChanged(q)) },

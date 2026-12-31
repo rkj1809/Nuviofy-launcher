@@ -195,8 +195,8 @@ fun ThemeSettingsContent(
                             .fillMaxWidth()
                             .settingsOptionRow(firstThemeFocusRequester)
                             .settingsRowArrowRoom(themeRowState),
-                        contentPadding = PaddingValues(horizontal = NuvioTheme.spacing.xs, vertical = NuvioTheme.spacing.xs),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        contentPadding = PaddingValues(start = NuvioTheme.spacing.xs, end = 12.dp, top = NuvioTheme.spacing.xs, bottom = NuvioTheme.spacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         itemsIndexed(
                             items = uiState.availableThemes,
@@ -469,7 +469,7 @@ private fun ThemeSwatchChip(
     NuvioRowCard(
         onClick = onClick,
         modifier = modifier
-            .width(96.dp)
+            .width(86.dp)
             .onFocusChanged { state ->
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {

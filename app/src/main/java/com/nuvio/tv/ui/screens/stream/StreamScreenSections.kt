@@ -408,9 +408,12 @@ internal fun RightStreamSection(
                     val selectedChip = if (selectedAddonFilter == null) 1 else orderedAddonNames.indexOf(selectedAddonFilter) + 2
                     StreamBestPickCard(
                         streams, onStreamSelected,
-                        Modifier.focusRequester(bestPickFocus).onKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) { requestChipFocus(selectedChip); true } else false
-                        },
+                        Modifier
+                            .padding(horizontal = NuvioTheme.spacing.sm)
+                            .focusRequester(bestPickFocus)
+                            .onKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) { requestChipFocus(selectedChip); true } else false
+                            },
                         onShown = { bestPickShown = it }
                     )
                 }

@@ -257,7 +257,7 @@ private data class MainUiPrefs(
     val fastHorizontalNavigationEnabled: Boolean = false,
     val composeHighlighterEnabled: Boolean = false,
     val settingsUiStyle: SettingsUiStyle = SettingsUiStyle.CLASSIC,
-    val launcherSkin: com.nuvio.tv.domain.model.ThemeChoice = AppSkin.CLASSIC, val settingsSkin: com.nuvio.tv.domain.model.ThemeChoice = AppSkin.CLASSIC,
+    val launcherSkin: com.nuvio.tv.domain.model.ThemeChoice = AppSkin.NEWFLIX, val settingsSkin: com.nuvio.tv.domain.model.ThemeChoice = AppSkin.NEWFLIX,
     val cardDepthStyle: CardDepthStyle = CardDepthStyle(),
     val landscapePosterMode: Boolean = false,
     val alwaysBackdropWithLogo: Boolean = false
@@ -1467,9 +1467,23 @@ open class MainActivity : ComponentActivity() {
                             val newflixFullscreen = newflixActive && (
                                 currentRoute == Screen.Home.route ||
                                     currentRoute == Screen.Search.route ||
+                                    currentRoute == Screen.Discover.route ||
+                                    currentRoute == Screen.Library.route ||
+                                    currentRoute == Screen.Apps.route ||
                                     currentRoute?.startsWith("detail/") == true ||
                                     currentRoute?.startsWith("meta_details/") == true
                                 )
+                            BackHandler(
+                                enabled = newflixFullscreen && (
+                                    currentRoute == Screen.Search.route ||
+                                        currentRoute == Screen.Discover.route ||
+                                        currentRoute == Screen.Library.route ||
+                                        currentRoute == Screen.Apps.route
+                                    )
+                            ) {
+                                optimisticRoute = Screen.Home.route
+                                navigateToDrawerRoute(navController, currentRoute, Screen.Home.route)
+                            }
                             CompositionLocalProvider(
                                 com.nuvio.tv.ui.screens.newflix.LocalNewflixMode provides newflixActive,
                                 com.nuvio.tv.ui.screens.newflix.LocalNewflixFullscreen provides newflixFullscreen,

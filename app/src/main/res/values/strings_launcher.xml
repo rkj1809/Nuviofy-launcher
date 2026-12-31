@@ -627,6 +627,8 @@
     <string name="theme_glass_desc">Frosted, see-through panels with soft highlights</string>
     <string name="theme_material">Material</string>
     <string name="theme_material_desc">Solid tonal surfaces and bold shapes in your accent color</string>
+    <string name="theme_newflix">Newflix</string>
+    <string name="theme_newflix_desc">Pure black OLED surfaces, flat cards and crisp white focus</string>
     <!-- Cameras (quick settings) -->
     <string name="cameras_title">Cameras</string>
     <string name="cameras_empty">Watch your home\'s cameras here, full screen or in a small window over anything you\'re watching.</string>

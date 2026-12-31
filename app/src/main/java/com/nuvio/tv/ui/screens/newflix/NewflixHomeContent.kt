@@ -1,9 +1,10 @@
 package com.nuvio.tv.ui.screens.newflix
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +21,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,18 +42,26 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.domain.model.catalogRowLegacyKey
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import com.nuvio.tv.ui.screens.home.HomeRow
 import com.nuvio.tv.ui.screens.home.HomeUiState
+import kotlinx.coroutines.launch
 
 /**
  * Pure-black OLED Newflix Home screen inspired by Netflix TV / Nuviofy Newflix:
@@ -63,14 +77,43 @@ fun NewflixHomeContent(
     onContinueWatchingClick: (ContinueWatchingItem) -> Unit,
     onCatalogItemLongPress: (MetaPreview, String) -> Unit = { _, _ -> },
     onLoadMoreCatalog: (CatalogRow) -> Unit = {},
+    onRequestLazyCatalogLoad: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val firstContentRequester = remember { FocusRequester() }
+    val focusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    var lastFocusedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     val cwItems = if (uiState.continueWatchingEnabled) uiState.continueWatchingItems else emptyList()
     val catalogRows = remember(uiState.homeRows, uiState.catalogRows) {
         val fromHomeRows = uiState.homeRows.mapNotNull { (it as? HomeRow.Catalog)?.row }
         (if (fromHomeRows.isNotEmpty()) fromHomeRows else uiState.catalogRows)
             .filter { it.items.isNotEmpty() }
+    }
+    val hasContent = cwItems.isNotEmpty() || catalogRows.isNotEmpty()
+
+    fun requesterFor(key: String): FocusRequester = focusRequesters.getOrPut(key) { FocusRequester() }
+
+    suspend fun restoreContentFocus() {
+        withFrameNanos { }
+        val saved = lastFocusedKey?.let { focusRequesters[it] }
+        if (saved != null && runCatching { saved.requestFocus() }.isSuccess) return
+        runCatching { firstContentRequester.requestFocus() }
+    }
+
+    LaunchedEffect(hasContent) {
+        if (hasContent) restoreContentFocus()
+    }
+
+    DisposableEffect(lifecycleOwner, hasContent) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && hasContent) {
+                scope.launch { restoreContentFocus() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Column(
@@ -90,6 +133,8 @@ fun NewflixHomeContent(
                     NewflixContinueWatchingRow(
                         items = cwItems,
                         firstFocusRequester = firstContentRequester,
+                        requesterFor = ::requesterFor,
+                        onItemFocused = { key -> lastFocusedKey = key },
                         onItemClick = onContinueWatchingClick
                     )
                 }
@@ -102,14 +147,29 @@ fun NewflixHomeContent(
                 NewflixCatalogRow(
                     row = row,
                     firstFocusRequester = if (cwItems.isEmpty() && rowIndex == 0) firstContentRequester else null,
+                    requesterFor = ::requesterFor,
+                    onItemFocused = { key -> lastFocusedKey = key },
                     onItemClick = { item ->
-                        onNavigateToDetail(item.id, item.apiType, row.addonBaseUrl)
+                        if (!item.id.startsWith("__placeholder_")) {
+                            onNavigateToDetail(item.id, item.apiType, row.addonBaseUrl)
+                        }
                     },
                     onItemLongPress = { item ->
-                        onCatalogItemLongPress(item, row.addonBaseUrl)
+                        if (!item.id.startsWith("__placeholder_")) {
+                            onCatalogItemLongPress(item, row.addonBaseUrl)
+                        }
                     },
                     onNearEnd = {
                         if (row.hasMore) onLoadMoreCatalog(row)
+                    },
+                    onRequestLazyLoad = {
+                        onRequestLazyCatalogLoad(
+                            catalogRowLegacyKey(
+                                addonId = row.addonId,
+                                type = row.apiType,
+                                catalogId = row.catalogId
+                            )
+                        )
                     }
                 )
             }
@@ -121,6 +181,8 @@ fun NewflixHomeContent(
 private fun NewflixContinueWatchingRow(
     items: List<ContinueWatchingItem>,
     firstFocusRequester: FocusRequester,
+    requesterFor: (String) -> FocusRequester,
+    onItemFocused: (String) -> Unit,
     onItemClick: (ContinueWatchingItem) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -144,9 +206,15 @@ private fun NewflixContinueWatchingRow(
                     }
                 }
             ) { idx, item ->
+                val itemKey = when (item) {
+                    is ContinueWatchingItem.InProgress -> "cw_ip_${item.progress.contentId}_${item.progress.videoId}"
+                    is ContinueWatchingItem.NextUp -> "cw_nu_${item.info.contentId}_${item.info.videoId}"
+                }
                 NewflixContinueWatchingCard(
                     item = item,
-                    modifier = if (idx == 0) Modifier.focusRequester(firstFocusRequester) else Modifier,
+                    modifier = Modifier
+                        .focusRequester(if (idx == 0) firstFocusRequester else requesterFor(itemKey)),
+                    onFocused = { onItemFocused(itemKey) },
                     onClick = { onItemClick(item) }
                 )
             }
@@ -158,13 +226,14 @@ private fun NewflixContinueWatchingRow(
 private fun NewflixContinueWatchingCard(
     item: ContinueWatchingItem,
     modifier: Modifier = Modifier,
+    onFocused: () -> Unit = {},
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
     var focused by remember { mutableStateOf(false) }
     val width by animateDpAsState(
         targetValue = if (focused) NewflixDimens.CwExpandedWidth else NewflixDimens.CwCollapsedWidth,
-        animationSpec = tween(durationMillis = 160),
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "nfCwWidth"
     )
     val shape = RoundedCornerShape(NewflixDimens.CardCorner)
@@ -204,23 +273,28 @@ private fun NewflixContinueWatchingCard(
         modifier = modifier
             .width(width)
             .height(NewflixDimens.CwHeight)
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused) Modifier.border(NewflixDimens.FocusStroke, NewflixColors.FocusBorder, shape)
-                else Modifier
-            ),
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            },
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = NewflixColors.Surface,
             focusedContainerColor = NewflixColors.Surface
         ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(NewflixDimens.FocusStroke, NewflixColors.FocusBorder), shape = shape)
+        ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
         Box(Modifier.fillMaxSize()) {
             AsyncImage(
-                model = remember(imageUrl) {
+                model = remember(imageUrl, focused) {
                     ImageRequest.Builder(context)
                         .data(imageUrl)
+                        .size(if (focused) 852 else 392, 480)
+                        .precision(Precision.INEXACT)
                         .build()
                 },
                 contentDescription = title,
@@ -287,10 +361,19 @@ private fun NewflixContinueWatchingCard(
 private fun NewflixCatalogRow(
     row: CatalogRow,
     firstFocusRequester: FocusRequester?,
+    requesterFor: (String) -> FocusRequester,
+    onItemFocused: (String) -> Unit,
     onItemClick: (MetaPreview) -> Unit,
     onItemLongPress: (MetaPreview) -> Unit,
-    onNearEnd: () -> Unit
+    onNearEnd: () -> Unit,
+    onRequestLazyLoad: () -> Unit
 ) {
+    val isPlaceholderRow = row.items.firstOrNull()?.id?.startsWith("__placeholder_") == true
+    if (isPlaceholderRow) {
+        LaunchedEffect(row.addonId, row.apiType, row.catalogId) {
+            onRequestLazyLoad()
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = row.catalogName,
@@ -309,19 +392,30 @@ private fun NewflixCatalogRow(
                 items = row.items,
                 key = { idx, item -> "nf_${row.catalogId}_${item.id}_$idx" }
             ) { idx, item ->
-                if (idx >= row.items.size - 4) {
-                    onNearEnd()
+                val isPlaceholder = item.id.startsWith("__placeholder_")
+                if (!isPlaceholder && idx >= row.items.size - 4) {
+                    LaunchedEffect(row.catalogId, row.items.size) { onNearEnd() }
                 }
-                NewflixPosterCard(
-                    item = item,
-                    modifier = if (idx == 0 && firstFocusRequester != null) {
-                        Modifier.focusRequester(firstFocusRequester)
-                    } else {
-                        Modifier
-                    },
-                    onClick = { onItemClick(item) },
-                    onLongClick = { onItemLongPress(item) }
-                )
+                if (isPlaceholder) {
+                    Box(
+                        modifier = Modifier
+                            .width(NewflixDimens.PosterWidth)
+                            .height(NewflixDimens.PosterHeight)
+                            .clip(RoundedCornerShape(NewflixDimens.CardCorner))
+                            .background(NewflixColors.Surface)
+                    )
+                } else {
+                    val itemKey = "nf_${row.catalogId}_${item.id}"
+                    NewflixPosterCard(
+                        item = item,
+                        modifier = Modifier.focusRequester(
+                            if (idx == 0 && firstFocusRequester != null) firstFocusRequester else requesterFor(itemKey)
+                        ),
+                        onFocused = { onItemFocused(itemKey) },
+                        onClick = { onItemClick(item) },
+                        onLongClick = { onItemLongPress(item) }
+                    )
+                }
             }
         }
     }
@@ -331,33 +425,34 @@ private fun NewflixCatalogRow(
 internal fun NewflixPosterCard(
     item: MetaPreview,
     modifier: Modifier = Modifier,
-    width: androidx.compose.ui.unit.Dp = NewflixDimens.PosterWidth,
-    height: androidx.compose.ui.unit.Dp = NewflixDimens.PosterHeight,
+    width: Dp? = NewflixDimens.PosterWidth,
+    height: Dp? = NewflixDimens.PosterHeight,
+    onFocused: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(NewflixDimens.CardCorner)
     val posterUrl = item.poster ?: item.rawPosterUrl ?: item.background
+    val sizedModifier = modifier
+        .then(if (width != null) Modifier.width(width) else Modifier)
+        .then(if (height != null) Modifier.height(height) else Modifier)
+        .then(if (onFocused != null) Modifier.onFocusChanged { if (it.isFocused) onFocused() } else Modifier)
 
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier
-            .width(width)
-            .height(height)
-            .onFocusChanged { focused = it.isFocused }
-            .then(
-                if (focused) Modifier.border(NewflixDimens.FocusStroke, NewflixColors.FocusBorder, shape)
-                else Modifier
-            ),
+        modifier = sizedModifier,
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = NewflixColors.Surface,
             focusedContainerColor = NewflixColors.Surface
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f)
+        border = ClickableSurfaceDefaults.border(
+            border = Border.None,
+            focusedBorder = Border(BorderStroke(NewflixDimens.FocusStroke, NewflixColors.FocusBorder), shape = shape)
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
         Box(Modifier.fillMaxSize()) {
             if (!posterUrl.isNullOrBlank()) {
@@ -365,6 +460,8 @@ internal fun NewflixPosterCard(
                     model = remember(posterUrl) {
                         ImageRequest.Builder(context)
                             .data(posterUrl)
+                            .size(392, 588)
+                            .precision(Precision.INEXACT)
                             .build()
                     },
                     contentDescription = item.name,

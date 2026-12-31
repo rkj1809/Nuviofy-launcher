@@ -70,7 +70,10 @@
 
     <!-- Brought in by the YouTube library; nothing here needs them. -->
     <uses-feature android:name="android.hardware.usb.host" tools:node="remove" />
-    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+    <!-- Bluetooth device switcher in Newflix top bar (connect/disconnect paired audio devices). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"

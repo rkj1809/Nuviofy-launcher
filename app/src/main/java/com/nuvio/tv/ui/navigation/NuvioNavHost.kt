@@ -277,7 +277,7 @@ private fun PlaybackNavHost(
             } else if (isStreamToPlayer(from, to) && isAutoPlayNav) {
                 EnterTransition.None
             } else {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                fadeIn(animationSpec = tween(180))
             }
         },
         exitTransition = {
@@ -291,9 +291,9 @@ private fun PlaybackNavHost(
             } else if (isStreamToPlayer(from, to) && isAutoPlayNav) {
                 ExitTransition.None
             } else if (isLeavingFramedHeroTrailer()) {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium), targetAlpha = 1f)
+                fadeOut(animationSpec = tween(180), targetAlpha = 1f)
             } else {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                fadeOut(animationSpec = tween(180))
             }
         },
         popEnterTransition = {
@@ -307,7 +307,7 @@ private fun PlaybackNavHost(
             } else if (isPlayerToStream(from, to) && isAutoPlayNav) {
                 EnterTransition.None
             } else {
-                fadeIn(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                fadeIn(animationSpec = tween(180))
             }
         },
         popExitTransition = {
@@ -321,7 +321,7 @@ private fun PlaybackNavHost(
             } else if (isPlayerToStream(from, to) && isAutoPlayNav) {
                 ExitTransition.None
             } else {
-                fadeOut(animationSpec = tween(NuvioMotion.tokens.durations.medium))
+                fadeOut(animationSpec = tween(180))
             }
         }
     ) {

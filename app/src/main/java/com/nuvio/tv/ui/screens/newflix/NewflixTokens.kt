@@ -31,9 +31,9 @@ object NewflixDimens {
     val FocusStroke = 2.dp
     val PosterWidth = 196.dp
     val PosterHeight = 294.dp
-    val CwCollapsedWidth = 176.dp
-    val CwExpandedWidth = 396.dp
-    val CwHeight = 256.dp
+    val CwCollapsedWidth = 166.dp
+    val CwExpandedWidth = 426.dp
+    val CwHeight = 240.dp
     val RowSpacing = 12.dp
 }
 

@@ -284,7 +284,19 @@ fun LibraryScreen(
 
     val globalLandscape = com.nuvio.tv.ui.components.LocalLandscapePosterMode.current
 
-    BoxWithConstraints(Modifier.menuReturn()) {
+    val newflixNavMode = com.nuvio.tv.ui.screens.newflix.LocalNewflixMode.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (newflixNavMode) Modifier.background(com.nuvio.tv.ui.screens.newflix.NewflixColors.Background) else Modifier)
+            .menuReturn()
+    ) {
+        if (newflixNavMode) {
+            com.nuvio.tv.ui.screens.newflix.NewflixTopNav(
+                activeTab = com.nuvio.tv.ui.screens.newflix.NewflixTab.LIBRARY
+            )
+        }
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
     val gridCardStyle = if (rememberIsMobileView()) posterCardStyle else posterCardStyle.fittedTo(maxWidth - libraryInset * 2, NuvioTheme.spacing.md, globalLandscape)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(
@@ -310,7 +322,7 @@ fun LibraryScreen(
                 }
                 false
             },
-        contentPadding = PaddingValues(start = com.nuvio.tv.mobile.mobileDp(NuvioTheme.spacing.xxxl, 16.dp), end = com.nuvio.tv.mobile.mobileDp(NuvioTheme.spacing.xxxl, 16.dp), top = NuvioTheme.spacing.xl, bottom = NuvioTheme.spacing.xxl),
+        contentPadding = PaddingValues(start = com.nuvio.tv.mobile.mobileDp(NuvioTheme.spacing.xxxl, 16.dp), end = com.nuvio.tv.mobile.mobileDp(NuvioTheme.spacing.xxxl, 16.dp), top = if (newflixNavMode) 8.dp else NuvioTheme.spacing.xl, bottom = NuvioTheme.spacing.xxl),
         horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg)
     ) {
@@ -569,6 +581,7 @@ fun LibraryScreen(
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm)) }
+    }
     }
     }
 

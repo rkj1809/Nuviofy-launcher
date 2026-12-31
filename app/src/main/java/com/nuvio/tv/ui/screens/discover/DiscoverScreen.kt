@@ -293,14 +293,22 @@ fun DiscoverScreen(
             DiscoverBackdrop(settledMixArt(countryState.focusedTitle?.pick?.let { it.backdrop ?: it.poster }), phoneShare = PHONE_PICTURE)
         }
         // The tabs stand as high as Music's and Live TV's.
+        val newflixNavMode = com.nuvio.tv.ui.screens.newflix.LocalNewflixMode.current
         val top = if (com.nuvio.tv.mobile.rememberIsCompact()) NuvioTheme.spacing.md else NuvioTheme.spacing.lg + NuvioTheme.spacing.xs
+        Column(Modifier.fillMaxSize()) {
+        if (newflixNavMode) {
+            com.nuvio.tv.ui.screens.newflix.NewflixTopNav(
+                activeTab = com.nuvio.tv.ui.screens.newflix.NewflixTab.DISCOVER
+            )
+        }
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .padding(
                     start = com.nuvio.tv.mobile.discoverEdge() - FOCUS_ROOM,
                     end = com.nuvio.tv.mobile.discoverEdge() - DiscoverEndRoom,
-                    top = top
+                    top = if (newflixNavMode) 4.dp else top
                 )
         ) {
         val phone = com.nuvio.tv.mobile.rememberIsCompact()
@@ -500,6 +508,7 @@ fun DiscoverScreen(
                 }
             }
             Spacer(Modifier.height(NuvioTheme.spacing.sm))
+        }
         }
         }
     }

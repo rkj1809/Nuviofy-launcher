@@ -169,7 +169,7 @@ fun InstalledAppCard(
             scale = CardDefaults.scale(focusedScale = if (quietFocus) 1f else if (moving) 1.14f else nuvioTileLift(width, NuvioTheme.skin.parts.tileLift)),
             glow = CardDefaults.glow(focusedGlow = if (quietFocus) Glow.None else nuvioCardGlow())
         ) {
-            Box(Modifier.fillMaxSize().alpha(if (dimmed) DIMMED_ALPHA else 1f), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().alpha(if (dimmed && !focused) DIMMED_ALPHA else 1f), contentAlignment = Alignment.Center) {
                 if (isPill) {
                     Row(
                         modifier = Modifier.fillMaxSize().padding(6.dp),

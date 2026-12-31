@@ -190,7 +190,7 @@ internal fun ModernSidebarScaffold(
     }
 
     BackHandler(
-        enabled = currentRoute in rootRoutes &&
+        enabled = showSidebar && currentRoute in rootRoutes &&
             currentRoute != Screen.Music.route && // Music handles its own Back
             !isSidebarExpanded && !sidebarCollapsePending
     ) {
@@ -198,7 +198,7 @@ internal fun ModernSidebarScaffold(
         sidebarCollapsePending = false
     }
 
-    BackHandler(enabled = currentRoute in rootRoutes && isSidebarExpanded && !sidebarCollapsePending) {
+    BackHandler(enabled = showSidebar && currentRoute in rootRoutes && isSidebarExpanded && !sidebarCollapsePending) {
         if (longPressBackHeld.value) return@BackHandler
         if (launcherMode()) {
             // As the Home app, Back must never leave: the sidebar collapses back onto the page it opened from.
@@ -292,7 +292,7 @@ internal fun ModernSidebarScaffold(
     // callback is the newest and runs before the pages' own (Library, Search, Calendar, the guide, nuTube...
     // open the sidebar with a handler of their own and turn it off while it is open) and the back stack's,
     // which went Home.
-    if (launcherMode() && isSidebarExpanded && !sidebarCollapsePending && currentRoute in rootRoutes) {
+    if (showSidebar && launcherMode() && isSidebarExpanded && !sidebarCollapsePending && currentRoute in rootRoutes) {
         BackHandler {
             if (longPressBackHeld.value) return@BackHandler
             // In the Live TV list, Back returns to the main menu first.
@@ -304,7 +304,7 @@ internal fun ModernSidebarScaffold(
 
     // Back in the Live TV list returns to the main menu.
     val liveTvListShowing = drawerItems.any { it.isGroup && it.groupOpen }
-    BackHandler(enabled = currentRoute in rootRoutes && isSidebarExpanded && !sidebarCollapsePending && liveTvListShowing) {
+    BackHandler(enabled = showSidebar && currentRoute in rootRoutes && isSidebarExpanded && !sidebarCollapsePending && liveTvListShowing) {
         if (longPressBackHeld.value) return@BackHandler
         onToggleLiveTvGroup()
     }

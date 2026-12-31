@@ -204,6 +204,7 @@ object NuvioSkins {
         AppSkin.CLASSIC -> CLASSIC
         AppSkin.GLASS -> GLASS
         AppSkin.MATERIAL -> MATERIAL
+        AppSkin.NEWFLIX -> NEWFLIX
     }
 
     fun of(id: AppSkin, palette: ThemeColorPalette): NuvioSkin = resolve(id, spec(id), palette)
@@ -399,5 +400,70 @@ private val MATERIAL = run {
         controlFocusRing = primary,
         pages = SkinPagesSpec(card = surfaceHigh, raised = surfaceHighest, focus = primaryContainer, line = line, track = SkinTone.Clear(outline, 0.45f)),
         headings = SkinFont.ROBOTO_FLEX
+    )
+}
+
+/**
+ * Pure-black OLED theme matching Newflix: flat matte surfaces, zero blur/glow, crisp 2dp white focus rings,
+ * white active controls, and no scale overflow. Keeps rendering lightweight on 2 GB RAM STBs.
+ */
+private val NEWFLIX = run {
+    val black = fixed(0xFF000000)
+    val surface = fixed(0xFF141414)
+    val raised = fixed(0xFF232323)
+    val pill = fixed(0xFF3E3E3E)
+    val line = fixed(0xFF2A2A2A)
+    val pureWhite = fixed(0xFFFFFFFF)
+    SkinSpec(
+        palette = SkinPaletteSpec(
+            accent = pureWhite,
+            accent2 = fixed(0xFFE50914),
+            onAccent = black,
+            ring = pureWhite,
+            highlight = raised,
+            background = black,
+            panel = surface,
+            card = surface,
+            raised = raised,
+            field = fixed(0xFF1A1A1A),
+            playerOverlay = fixed(0xCC000000)
+        ),
+        border = line,
+        textSecondary = fixed(0xFFB3B3B3),
+        textTertiary = fixed(0xFF808080),
+        inset = fixed(0xFF1A1A1A),
+        softRows = true,
+        panel = SkinPanelSpec(
+            fill = SkinPaint(surface),
+            rim = SkinPaint(line),
+            frost = false
+        ),
+        drawerScrim = 0.72f,
+        drawerCorner = 14.dp,
+        navFocus = SkinNavSpec(fill = pureWhite, content = black),
+        navSelected = SkinNavSpec(fill = pill, content = pureWhite),
+        sideMenuPill = false,
+        navIcon = fixed(0xFFB3B3B3),
+        overlayButton = surface,
+        overlayInk = pureWhite,
+        overlayEdge = line,
+        overlayRaised = raised,
+        controlFocusRing = pureWhite,
+        pages = SkinPagesSpec(
+            card = surface,
+            raised = raised,
+            focus = raised,
+            line = line,
+            track = fixed(0xFF4D4D4D)
+        ),
+        glow = false,
+        outlinedTabs = false,
+        litPages = false,
+        parts = SkinParts(
+            overlayCorner = 12.dp,
+            tileRing = 2.dp,
+            tileLift = 1f,
+            buttonLift = 1f
+        )
     )
 }

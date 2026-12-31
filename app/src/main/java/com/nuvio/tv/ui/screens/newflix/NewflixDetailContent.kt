@@ -1,7 +1,11 @@
 package com.nuvio.tv.ui.screens.newflix
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +36,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,15 +53,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.nuvio.tv.domain.model.Meta
 import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.NextToWatch
@@ -72,6 +82,10 @@ import kotlin.math.roundToInt
  *   solid white pill Resume/Play button with inline red progress bar, vertical icon action list
  * - Episodes & "More like this" rows directly below.
  */
+@OptIn(ExperimentalFoundationApi::class)
+private object DetailOnlyIfHidden : BringIntoViewSpec
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NewflixDetailContent(
     meta: Meta,
@@ -100,7 +114,10 @@ fun NewflixDetailContent(
     val backdrop = heroBackdropUrl ?: meta.backdropUrl ?: meta.poster
 
     LaunchedEffect(meta.id) {
+        listState.scrollToItem(0)
         runCatching { playRequester.requestFocus() }
+        // Prevent BringIntoView from scrolling the tall hero item down and clipping the top logo.
+        listState.scrollToItem(0)
     }
 
     val resumeProgress = nextToWatch?.watchProgress
@@ -136,14 +153,21 @@ fun NewflixDetailContent(
     ) {
         // Right-aligned full-bleed artwork with smooth black vignette
         if (!backdrop.isNullOrBlank()) {
+            val detailContext = LocalContext.current
             AsyncImage(
-                model = backdrop,
+                model = remember(backdrop) {
+                    ImageRequest.Builder(detailContext)
+                        .data(backdrop)
+                        .size(1280, 720)
+                        .precision(Precision.INEXACT)
+                        .build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopEnd,
                 modifier = Modifier
                     .fillMaxWidth(0.78f)
-                    .fillMaxHeight(0.84f)
+                    .fillMaxHeight(0.90f)
                     .align(Alignment.TopEnd)
             )
             Box(
@@ -173,11 +197,12 @@ fun NewflixDetailContent(
             )
         }
 
+        CompositionLocalProvider(LocalBringIntoViewSpec provides DetailOnlyIfHidden) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 42.dp, bottom = 52.dp),
-            verticalArrangement = Arrangement.spacedBy(26.dp)
+            contentPadding = PaddingValues(top = 24.dp, bottom = 52.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // Hero block
             item(key = "nf_detail_hero") {
@@ -193,21 +218,21 @@ fun NewflixDetailContent(
                             contentScale = ContentScale.Fit,
                             alignment = Alignment.CenterStart,
                             modifier = Modifier
-                                .height(68.dp)
+                                .height(56.dp)
                                 .fillMaxWidth(0.85f)
                         )
                     } else {
                         Text(
                             text = meta.name,
                             color = NewflixColors.TextPrimary,
-                            fontSize = 38.sp,
+                            fontSize = 34.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
 
                     if (metadataLine.isNotBlank()) {
                         Text(
@@ -267,7 +292,13 @@ fun NewflixDetailContent(
                     val playLabel = nextToWatch?.displayText?.takeIf { it.isNotBlank() } ?: "Play"
                     Surface(
                         onClick = onPlayClick,
-                        modifier = Modifier.focusRequester(playRequester),
+                        modifier = Modifier
+                            .focusRequester(playRequester)
+                            .onFocusChanged { state ->
+                                if (state.isFocused && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)) {
+                                    scope.launch { listState.animateScrollToItem(0) }
+                                }
+                            },
                         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(26.dp)),
                         colors = ClickableSurfaceDefaults.colors(
                             containerColor = Color.White,
@@ -278,7 +309,7 @@ fun NewflixDetailContent(
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 11.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -367,7 +398,9 @@ fun NewflixDetailContent(
                 item(key = "nf_detail_episodes") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 46.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 46.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -378,23 +411,30 @@ fun NewflixDetailContent(
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.width(8.dp))
-                            seasons.forEach { season ->
-                                val selected = season == selectedSeason
-                                Surface(
-                                    onClick = { onSeasonSelected(season) },
-                                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
-                                    colors = ClickableSurfaceDefaults.colors(
-                                        containerColor = if (selected) NewflixColors.PillActive else Color.Transparent,
-                                        focusedContainerColor = NewflixColors.KeyFill
-                                    )
-                                ) {
-                                    Text(
-                                        text = "S$season",
-                                        color = if (selected) Color.White else NewflixColors.TextSecondary,
-                                        fontSize = 14.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
+                            LazyRow(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(seasons, key = { "season_$it" }) { season ->
+                                    val selected = season == selectedSeason
+                                    Surface(
+                                        onClick = { onSeasonSelected(season) },
+                                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+                                        colors = ClickableSurfaceDefaults.colors(
+                                            containerColor = if (selected) NewflixColors.PillActive else Color.Transparent,
+                                            focusedContainerColor = NewflixColors.KeyFill
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "S$season",
+                                            color = if (selected) Color.White else NewflixColors.TextSecondary,
+                                            fontSize = 14.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -460,6 +500,7 @@ fun NewflixDetailContent(
                 }
             }
         }
+        }
     }
 }
 
@@ -474,6 +515,7 @@ private fun NewflixDetailActionRow(
     Surface(
         onClick = onClick,
         modifier = Modifier
+            .offset(x = (-10).dp)
             .onFocusChanged { focused = it.isFocused }
             .then(
                 if (focused) Modifier.border(1.5.dp, NewflixColors.FocusBorder, shape)
@@ -487,7 +529,7 @@ private fun NewflixDetailActionRow(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -525,17 +567,17 @@ private fun NewflixEpisodeCard(
             modifier = Modifier
                 .width(236.dp)
                 .height(133.dp)
-                .onFocusChanged { focused = it.isFocused }
-                .then(
-                    if (focused) Modifier.border(2.dp, NewflixColors.FocusBorder, shape)
-                    else Modifier
-                ),
+                .onFocusChanged { focused = it.isFocused },
             shape = ClickableSurfaceDefaults.shape(shape),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = NewflixColors.Surface,
                 focusedContainerColor = NewflixColors.Surface
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f)
+            border = ClickableSurfaceDefaults.border(
+                border = Border.None,
+                focusedBorder = Border(BorderStroke(2.dp, NewflixColors.FocusBorder), shape = shape)
+            ),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
         ) {
             Box(Modifier.fillMaxSize()) {
                 AsyncImage(

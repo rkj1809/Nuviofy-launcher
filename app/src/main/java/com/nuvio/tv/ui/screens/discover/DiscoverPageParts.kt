@@ -232,12 +232,12 @@ internal fun DiscoverCircle(
             style = MaterialTheme.typography.labelSmall,
             color = if (focused) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .width(size)
                 .wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)
-                .widthIn(max = size + NuvioTheme.spacing.lg)
+                .widthIn(max = size + 56.dp)
                 .clearAndSetSemantics { }
         )
     }

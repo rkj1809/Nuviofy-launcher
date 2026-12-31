@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.screens.apps
 
 import com.nuvio.tv.ui.components.menuReturn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import com.nuvio.tv.ui.util.tryRequestFocus
 import androidx.compose.foundation.layout.Box
@@ -111,12 +112,23 @@ fun AppsScreen(viewModel: InstalledAppsViewModel = hiltViewModel()) {
             kotlinx.coroutines.delay(40)
         }
     }
+    val newflixNavMode = com.nuvio.tv.ui.screens.newflix.LocalNewflixMode.current
     Column(
         Modifier
             .fillMaxSize()
+            .then(if (newflixNavMode) Modifier.background(com.nuvio.tv.ui.screens.newflix.NewflixColors.Background) else Modifier)
             .menuReturn()
-            .padding(top = 28.dp, start = 48.dp, end = 48.dp)
     ) {
+        if (newflixNavMode) {
+            com.nuvio.tv.ui.screens.newflix.NewflixTopNav(
+                activeTab = com.nuvio.tv.ui.screens.newflix.NewflixTab.APPS
+            )
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(top = if (newflixNavMode) 8.dp else 28.dp, start = 48.dp, end = 48.dp)
+        ) {
         if (hiddenCount > 0) {
             Text(
                 text = androidx.compose.ui.res.pluralStringResource(R.plurals.apps_hidden_note, hiddenCount, hiddenCount),
@@ -178,6 +190,7 @@ fun AppsScreen(viewModel: InstalledAppsViewModel = hiltViewModel()) {
                 }
             }
             }
+        }
         }
     }
     actionsFor?.let { app ->

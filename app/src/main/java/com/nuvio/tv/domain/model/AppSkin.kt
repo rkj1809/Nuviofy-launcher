@@ -10,12 +10,17 @@ interface ThemeChoice {
 enum class AppSkin : ThemeChoice {
     CLASSIC,
     GLASS,
-    MATERIAL;
+    MATERIAL,
+    NEWFLIX;
 
     override val key get() = name
 
     companion object {
-        /** The theme saved as [name]; Classic for none, or one this version doesn't have. */
-        fun of(name: String?): AppSkin = entries.firstOrNull { it.name == name } ?: CLASSIC
+        /** Only Material and Newflix are exposed in Settings; legacy Classic/Glass values default to Newflix. */
+        fun of(name: String?): AppSkin = when (name) {
+            MATERIAL.name -> MATERIAL
+            NEWFLIX.name -> NEWFLIX
+            else -> NEWFLIX
+        }
     }
 }
