@@ -29,8 +29,21 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
         return
     }
     val state = _uiState.value
-    val preferredTargets = subtitleLanguageTargets()
-    val primaryTarget = preferredTargets.firstOrNull()
+    val selectedAudioTrack = selectedAudioTrackForSubtitleMatching(state)
+    if (isHindiStreamAudio(selectedAudioTrack, contentLanguage)) {
+        val hadActiveSubtitle = state.selectedSubtitleTrackIndex >= 0 || state.selectedAddonSubtitle != null
+        if (hadActiveSubtitle || !autoSubtitleSelected) {
+            Log.d(
+                PlayerRuntimeController.TAG,
+                "AUTO_SUB disable: Hindi stream detected (audio=${selectedAudioTrack?.language}/${selectedAudioTrack?.name}, contentLang=$contentLanguage)"
+            )
+            disableSubtitles()
+        }
+        autoSubtitleSelected = true
+        return
+    }
+    val preferredTargets = listOf("en")
+    val primaryTarget: String? = "en"
 
     if (autoSubtitleSelected) {
         val currentSelectedLang = when {
@@ -45,18 +58,8 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
 
         if (!hasBetterAddonMatch) return
     }
-    val selectedAudioTrack = selectedAudioTrackForSubtitleMatching(state)
-    val useForcedSubtitles = state.subtitleStyle.useForcedSubtitles
-    val forcedTarget = when {
-        !useForcedSubtitles -> null
-        primaryTarget != null && selectedAudioTrack != null && audioMatchesSubtitleTargetForForced(selectedAudioTrack, primaryTarget) ->
-            primaryTarget
-        primaryTarget == null &&
-            selectedAudioTrack != null &&
-            selectedAudioMatchesResolvedPreferredAudio(selectedAudioTrack) ->
-            selectedAudioLanguageTarget(selectedAudioTrack)
-        else -> null
-    }
+    val useForcedSubtitles = false
+    val forcedTarget: String? = null
     val forcedOnly = forcedTarget != null
     val targets = when {
         forcedTarget != null -> listOf(forcedTarget)
@@ -69,10 +72,6 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
             "internalCount=${state.subtitleTracks.size}, selectedInternal=${state.selectedSubtitleTrackIndex}, " +
             "addonCount=${state.addonSubtitles.size}, selectedAddon=${state.selectedAddonSubtitle?.lang}"
     )
-    if (useForcedSubtitles && selectedAudioTrack == null) {
-        Log.d(PlayerRuntimeController.TAG, "AUTO_SUB defer: selected audio track unknown")
-        return
-    }
     if (targets.isEmpty()) {
         autoSubtitleSelected = true
         Log.d(PlayerRuntimeController.TAG, "AUTO_SUB stop: preferred=none")
@@ -245,9 +244,14 @@ internal fun PlayerRuntimeController.tryAutoSelectPreferredSubtitleFromAvailable
 
 internal fun PlayerRuntimeController.applySubtitlePreferences(preferred: String, secondary: String?) {
     if (isUserExplicitSubtitleSelection) return
+    val effectivePreferred = if (isHindiStreamAudio(selectedAudioTrackForSubtitleMatching(_uiState.value), contentLanguage)) {
+        "none"
+    } else {
+        "en"
+    }
     if (isUsingMpvEngine()) {
-        mpvView?.applySubtitleLanguagePreferences(preferred, secondary)
-        if (preferred == "none") {
+        mpvView?.applySubtitleLanguagePreferences(effectivePreferred, secondary)
+        if (effectivePreferred == "none") {
             mpvView?.disableSubtitles()
             _uiState.update {
                 it.copy(
@@ -262,7 +266,7 @@ internal fun PlayerRuntimeController.applySubtitlePreferences(preferred: String,
     _exoPlayer?.let { player ->
         val builder = player.trackSelectionParameters.buildUpon()
 
-        if (preferred == "none") {
+        if (effectivePreferred == "none") {
             builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             builder.setPreferredTextLanguage(null)
         } else {
@@ -281,7 +285,7 @@ internal fun PlayerRuntimeController.applySubtitlePreferences(preferred: String,
                 builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             }
             if (!shouldSuppressExoAutoSelect) {
-                builder.setPreferredTextLanguage(preferred)
+                builder.setPreferredTextLanguage(effectivePreferred)
             }
         }
 
@@ -298,4 +302,25 @@ internal fun PlayerRuntimeController.applySubtitlePreferences(preferred: String,
 
         player.trackSelectionParameters = builder.build()
     }
+}
+
+private val HINDI_AUDIO_NAME_REGEX = Regex("\\b(hindi|hin)\\b|हिन्दी|हिंदी", RegexOption.IGNORE_CASE)
+
+internal fun isHindiStreamAudio(selectedAudioTrack: TrackInfo?, contentLanguage: String?): Boolean {
+    val lang = selectedAudioTrack?.language?.trim().orEmpty()
+    val isKnownLang = lang.isNotBlank() &&
+        !lang.equals("und", ignoreCase = true) &&
+        !lang.equals("unknown", ignoreCase = true) &&
+        !lang.equals("mul", ignoreCase = true)
+    if (isKnownLang && PlayerSubtitleUtils.matchesLanguageCode(lang, "hi")) {
+        return true
+    }
+    val name = selectedAudioTrack?.name?.trim().orEmpty()
+    if (name.isNotEmpty() && HINDI_AUDIO_NAME_REGEX.containsMatchIn(name)) {
+        return true
+    }
+    // Fall back to metadata language only when the audio track itself is untagged.
+    return !isKnownLang &&
+        !contentLanguage.isNullOrBlank() &&
+        PlayerSubtitleUtils.matchesLanguageCode(contentLanguage, "hi")
 }

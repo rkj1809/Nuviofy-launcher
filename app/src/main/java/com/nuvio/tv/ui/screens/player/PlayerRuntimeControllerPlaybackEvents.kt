@@ -19,6 +19,7 @@ import com.nuvio.tv.data.local.resetSubtitleAppearance
 import com.nuvio.tv.data.local.setAudioAmplificationDb
 import com.nuvio.tv.data.local.setCenterMixLevelDb
 import com.nuvio.tv.data.local.setNightMode
+import com.nuvio.tv.data.local.setSpatialAudioMode
 import com.nuvio.tv.data.local.setPersistAudioAmplification
 import com.nuvio.tv.data.local.setSubtitleBackgroundColor
 import com.nuvio.tv.data.local.setSubtitleBackgroundRadius
@@ -763,11 +764,16 @@ fun PlayerRuntimeController.onEvent(
             }
             _uiState.update {
                 it.copy(
+                    selectedAudioTrackIndex = event.index,
                     showAudioOverlay = false,
                     showSubtitleDelayOverlay = false,
                     showSubtitleTimingDialog = false
                 )
             }
+            // Re-evaluate smart Hindi-off / English-on subtitles when the user switches audio tracks.
+            isUserExplicitSubtitleSelection = false
+            autoSubtitleSelected = false
+            tryAutoSelectPreferredSubtitleFromAvailableTracks()
         }
         is PlayerEvent.OnSetAudioDelayMs -> {
             applyAudioDelay(event.delayMs)
@@ -797,6 +803,12 @@ fun PlayerRuntimeController.onEvent(
             applyNightMode(event.mode)
             scope.launch {
                 playerSettingsDataStore.setNightMode(event.mode)
+            }
+        }
+        is PlayerEvent.OnSetSpatialAudioMode -> {
+            applySpatialAudioMode(event.mode)
+            scope.launch {
+                playerSettingsDataStore.setSpatialAudioMode(event.mode)
             }
         }
         is PlayerEvent.OnSetCenterMixLevelDb -> {
