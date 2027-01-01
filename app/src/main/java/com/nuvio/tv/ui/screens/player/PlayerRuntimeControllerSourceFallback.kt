@@ -82,12 +82,24 @@ internal fun PlayerRuntimeController.showErrorUnlessSourceFallback(errorMessage:
  */
 internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMessage: String): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
-    if (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled) return false
     if (hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
-    val failedUrl = currentStreamUrl
-    if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
-    // Without a network every source fails; trying them all would only use them up.
+    // Without a network every source fails; trying them all would only use them up (and keep cached links intact).
     if (!isConnected()) return false
+    val failedUrl = currentStreamUrl
+    if (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled) {
+        // Auto-clear a stale cached source so the next Play doesn't keep retrying the same dead link.
+        if (failedUrl.isNotBlank()) {
+            streamCacheKey?.let { key -> scope.launch { streamLinkCacheDataStore.remove(key) } }
+        }
+        return false
+    }
+    if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) {
+        // Also clear a failed reused link when it wasn't eligible for auto-fallback.
+        if (failedUrl.isNotBlank()) {
+            streamCacheKey?.let { key -> scope.launch { streamLinkCacheDataStore.remove(key) } }
+        }
+        return false
+    }
     com.nuvio.tv.core.player.SourceHealth.rest(com.nuvio.tv.core.player.PlaybackLinkCheck.lastArmedKeys())
     if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) {
         // The last source tried was saved for reuse when it started playing, but it failed.

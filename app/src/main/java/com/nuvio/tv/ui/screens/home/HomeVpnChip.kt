@@ -44,15 +44,33 @@ import kotlinx.coroutines.withContext
 
 /** True while a VPN network is up (this app's tunnel or any other VPN on the device). */
 @Composable
-internal fun rememberVpnActive(): Boolean {
+internal fun rememberVpnStatus(): Pair<Boolean, Boolean> {
     val context = LocalContext.current
     var active by remember { mutableStateOf(false) }
+    var validated by remember { mutableStateOf(false) }
     DisposableEffect(context) {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val vpns = mutableSetOf<Network>()
+        val vpns = mutableMapOf<Network, Boolean>()
+        fun update() {
+            active = vpns.isNotEmpty()
+            validated = vpns.values.any { it }
+        }
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { vpns.add(network); active = true }
-            override fun onLost(network: Network) { vpns.remove(network); active = vpns.isNotEmpty() }
+            override fun onAvailable(network: Network) {
+                val ok = runCatching {
+                    cm?.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+                }.getOrDefault(false)
+                vpns[network] = ok
+                update()
+            }
+            override fun onCapabilitiesChanged(network: Network, nc: NetworkCapabilities) {
+                vpns[network] = nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                update()
+            }
+            override fun onLost(network: Network) {
+                vpns.remove(network)
+                update()
+            }
         }
         val registered = runCatching {
             cm?.registerNetworkCallback(
@@ -65,8 +83,11 @@ internal fun rememberVpnActive(): Boolean {
         }.isSuccess
         onDispose { if (registered) runCatching { cm?.unregisterNetworkCallback(callback) } }
     }
-    return active
+    return active to validated
 }
+
+@Composable
+internal fun rememberVpnActive(): Boolean = rememberVpnStatus().first
 
 /**
  * True while the VPN is switched on in settings (any mode). In playback-only mode there is no tunnel on
@@ -127,7 +148,7 @@ internal fun rememberVpnHasProfile(): Boolean {
 fun HomeVpnChip() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val connected = rememberVpnActive()
+    val (connected, validated) = rememberVpnStatus()
     val configured = rememberVpnConfigured()
     val hasProfile = rememberVpnHasProfile()
     var toggling by remember { mutableStateOf(false) }
@@ -136,6 +157,7 @@ fun HomeVpnChip() {
 
     val description = when {
         toggling -> "Toggling VPN"
+        connected && !validated -> "VPN connected but internet or DNS is not validated, press to turn off"
         connected -> "VPN connected, press to turn off"
         configured -> "VPN enabled, press to turn off"
         else -> "VPN off, press to turn on"
@@ -162,7 +184,7 @@ fun HomeVpnChip() {
         },
         modifier = Modifier.semantics { contentDescription = description }
     ) {
-        HomeVpnBadge(connected = connected, enabled = configured, toggling = toggling)
+        HomeVpnBadge(connected = connected, enabled = configured, toggling = toggling, validated = validated)
     }
 }
 
@@ -171,16 +193,19 @@ fun HomeVpnChip() {
 internal fun HomeVpnBadge(
     connected: Boolean,
     enabled: Boolean = true,
-    toggling: Boolean = false
+    toggling: Boolean = false,
+    validated: Boolean = true
 ) {
     val tint = when {
         toggling -> NuvioTheme.skin.overlayInk.copy(alpha = 0.75f)
+        connected && !validated -> Color(0xFFFBBF24)
         connected -> Color(0xFF4ADE80)
         enabled -> Color(0xFF60A5FA)
         else -> NuvioTheme.skin.overlayInk.copy(alpha = 0.65f)
     }
     val label = when {
         toggling -> "VPN…"
+        connected && !validated -> "VPN · DNS"
         connected -> "VPN"
         enabled -> "VPN · play"
         else -> "VPN Off"

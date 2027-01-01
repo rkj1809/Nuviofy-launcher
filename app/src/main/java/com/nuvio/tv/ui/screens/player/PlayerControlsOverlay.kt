@@ -44,10 +44,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.BedtimeOff
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.SpatialAudio
 import androidx.compose.material.icons.rounded.SpatialAudioOff
 import androidx.compose.material.icons.rounded.SurroundSound
+import com.nuvio.tv.data.local.NightMode
 import com.nuvio.tv.data.local.SpatialAudioMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -563,6 +566,30 @@ internal fun PlayerControlsOverlay(
                             onDownKey = onButtonsDown,
                             onFocused = onResetHideTimer,
                             contentColor = if (mode != SpatialAudioMode.OFF) NuvioTheme.colors.Secondary else Color.White
+                        )
+                    }
+
+                    if (uiState.isNightModeAvailable) {
+                        val nm = uiState.nightMode
+                        val nmIcon = if (nm == NightMode.OFF) Icons.Rounded.BedtimeOff else Icons.Rounded.Bedtime
+                        val nmLabel = when (nm) {
+                            NightMode.OFF -> stringResource(R.string.audio_night_toolbar_off)
+                            NightMode.LIGHT -> stringResource(R.string.audio_night_toolbar_light)
+                            NightMode.MEDIUM -> stringResource(R.string.audio_night_toolbar_medium)
+                            NightMode.STRONG -> stringResource(R.string.audio_night_toolbar_strong)
+                        }
+                        val nextNm = NightMode.entries[(NightMode.entries.indexOf(nm) + 1) % NightMode.entries.size]
+                        ControlButton(
+                            icon = nmIcon,
+                            contentDescription = nmLabel,
+                            onClick = {
+                                onResetHideTimer()
+                                viewModel.onEvent(PlayerEvent.OnSetNightMode(nextNm))
+                            },
+                            upFocusRequester = progressUpTarget,
+                            onDownKey = onButtonsDown,
+                            onFocused = onResetHideTimer,
+                            contentColor = if (nm != NightMode.OFF) NuvioTheme.colors.Secondary else Color.White
                         )
                     }
 

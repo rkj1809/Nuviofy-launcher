@@ -206,7 +206,8 @@ class MetaRepositoryImpl @Inject constructor(
         val deferred = inFlightMeta.getOrPut(cacheKey) {
             repositoryScope.async {
                 try {
-                    val response = api.getMeta(url)
+                    val response = kotlinx.coroutines.withTimeoutOrNull(7_500L) { api.getMeta(url) }
+                        ?: return@async null
                     if (response.isSuccessful) {
                         val metaDto = response.body()?.meta ?: return@async null
                         val meta = metaDto.toDomain(context.getString(R.string.episodes_episode))
@@ -299,7 +300,8 @@ class MetaRepositoryImpl @Inject constructor(
                 attemptedAddonNames += addon.displayName
                 val url = buildMetaUrl(addon.baseUrl, requestedType, id)
                 try {
-                    val response = api.getMeta(url)
+                    val response = kotlinx.coroutines.withTimeoutOrNull(7_500L) { api.getMeta(url) }
+                        ?: continue
                     if (response.isSuccessful) {
                         val metaDto = response.body()?.meta
                         if (metaDto != null) {
@@ -391,7 +393,17 @@ class MetaRepositoryImpl @Inject constructor(
                         loopAddonNames += addon.displayName
                         attempted++
                         try {
-                            val response = api.getMeta(url)
+                            val response = kotlinx.coroutines.withTimeoutOrNull(7_500L) { api.getMeta(url) }
+                            if (response == null) {
+                                Log.d(TAG, "Meta fetch timed out addonId=${addon.id} type=$candidateType id=$id")
+                                loopFailures += MetaAttemptFailure(
+                                    addonName = addon.displayName,
+                                    kind = MetaFailureKind.REQUEST_FAILED,
+                                    detail = "Timed out after 7s"
+                                )
+                                allMissing = false
+                                continue
+                            }
                             if (response.isSuccessful) {
                                 val metaDto = response.body()?.meta
                                 if (metaDto != null) {
@@ -428,13 +440,20 @@ class MetaRepositoryImpl @Inject constructor(
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.d(TAG, "Meta fetch failed addonId=${addon.id} type=$candidateType id=$id: ${e.message}")
-                            loopFailures += MetaAttemptFailure(
-                                addonName = addon.displayName,
-                                kind = MetaFailureKind.REQUEST_FAILED,
-                                detail = e.message ?: context.getString(R.string.network_error_unknown)
-                            )
-                            allMissing = false
+                            val msg = e.message.orEmpty()
+                            val isEmptyMeta = msg.contains("Required value 'id' missing at \$.meta", ignoreCase = true)
+                            if (isEmptyMeta) {
+                                Log.d(TAG, "Meta response was empty object addonId=${addon.id} type=$candidateType id=$id")
+                                loopFailures += buildMissingMetaFailure(addon)
+                            } else {
+                                Log.d(TAG, "Meta fetch failed addonId=${addon.id} type=$candidateType id=$id: $msg")
+                                loopFailures += MetaAttemptFailure(
+                                    addonName = addon.displayName,
+                                    kind = MetaFailureKind.REQUEST_FAILED,
+                                    detail = msg.ifBlank { context.getString(R.string.network_error_unknown) }
+                                )
+                                allMissing = false
+                            }
                             /* try next */
                         }
                     }
@@ -529,7 +548,8 @@ class MetaRepositoryImpl @Inject constructor(
         val deferred = inFlightPrimaryMeta.getOrPut(cacheKey) {
             repositoryScope.async {
                 try {
-                    val response = api.getMeta(url)
+                    val response = kotlinx.coroutines.withTimeoutOrNull(7_500L) { api.getMeta(url) }
+                        ?: return@async null
                     if (response.isSuccessful) {
                         val metaDto = response.body()?.meta ?: return@async null
                         val meta = metaDto.toDomain(context.getString(R.string.episodes_episode))

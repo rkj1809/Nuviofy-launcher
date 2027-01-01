@@ -149,6 +149,8 @@ internal suspend fun LiveTvRepository.saveChannels() = withContext(BackgroundWor
     val fingerprint = CHANNELS_CACHE_VERSION.toString() + "|" + builtSegments.values.joinToString("") { "$it," }
     runCatching {
         val list = _channels.value
+        if (list.isEmpty()) return@runCatching
+        baseDir.mkdirs()
         // Text shared by many channels, stored once.
         val index = LinkedHashMap<String, Int>()
         fun id(v: String): Int = index.getOrPut(v) { index.size }

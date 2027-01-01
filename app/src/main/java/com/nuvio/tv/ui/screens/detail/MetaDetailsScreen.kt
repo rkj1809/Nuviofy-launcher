@@ -698,7 +698,7 @@ fun MetaDetailsScreen(
                             val nextVideoId = uiState.nextToWatch?.nextVideoId ?: meta.id
                             playTitle(nextVideoId)
                         },
-                        onPlayFromStartClick = {
+                        onSelectSourceClick = {
                             val nextVideoId = uiState.nextToWatch?.nextVideoId ?: meta.id
                             playTitleManually(nextVideoId)
                         },

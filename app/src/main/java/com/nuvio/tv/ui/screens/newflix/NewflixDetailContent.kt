@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.GridView
@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,6 +89,19 @@ import kotlin.math.roundToInt
 private object DetailOnlyIfHidden : BringIntoViewSpec
 
 @OptIn(ExperimentalFoundationApi::class)
+private class HorizontalEdgeBringIntoViewSpec(private val edgePx: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val leading = edgePx.coerceAtMost(containerSize * 0.2f)
+        val trailing = containerSize - leading
+        return when {
+            offset < leading -> offset - leading
+            offset + size > trailing -> (offset + size) - trailing
+            else -> 0f
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NewflixDetailContent(
     meta: Meta,
@@ -101,7 +115,7 @@ fun NewflixDetailContent(
     moreLikeThis: List<MetaPreview>,
     hasTrailer: Boolean,
     onPlayClick: () -> Unit,
-    onPlayFromStartClick: () -> Unit,
+    onSelectSourceClick: () -> Unit,
     onEpisodeClick: (Video) -> Unit,
     onSeasonSelected: (Int) -> Unit,
     onToggleLibrary: () -> Unit,
@@ -363,13 +377,11 @@ fun NewflixDetailContent(
                     Spacer(Modifier.height(10.dp))
 
                     // Vertical stacked secondary actions
-                    if (nextToWatch?.isResume == true) {
-                        NewflixDetailActionRow(
-                            icon = Icons.Default.Replay,
-                            label = "Play from start",
-                            onClick = onPlayFromStartClick
-                        )
-                    }
+                    NewflixDetailActionRow(
+                        icon = Icons.Default.SwapHoriz,
+                        label = "Choose source",
+                        onClick = onSelectSourceClick
+                    )
                     if (isSeries && episodesForSeason.isNotEmpty()) {
                         NewflixDetailActionRow(
                             icon = Icons.Outlined.VideoLibrary,
@@ -448,6 +460,9 @@ fun NewflixDetailContent(
                             }
                         }
 
+                        val rowEdgePx = with(LocalDensity.current) { NewflixDimens.SidePadding.toPx() }
+                        val rowBringIntoView = remember(rowEdgePx) { HorizontalEdgeBringIntoViewSpec(rowEdgePx) }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides rowBringIntoView) {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = NewflixDimens.SidePadding),
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -474,6 +489,7 @@ fun NewflixDetailContent(
                                 )
                             }
                         }
+                        }
                     }
                 }
             }
@@ -489,6 +505,9 @@ fun NewflixDetailContent(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = NewflixDimens.SidePadding)
                         )
+                        val simEdgePx = with(LocalDensity.current) { NewflixDimens.SidePadding.toPx() }
+                        val simBringIntoView = remember(simEdgePx) { HorizontalEdgeBringIntoViewSpec(simEdgePx) }
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides simBringIntoView) {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = NewflixDimens.SidePadding),
                             horizontalArrangement = Arrangement.spacedBy(NewflixDimens.RowSpacing)
@@ -507,6 +526,7 @@ fun NewflixDetailContent(
                                     }
                                 )
                             }
+                        }
                         }
                     }
                 }
